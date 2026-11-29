@@ -45,6 +45,7 @@ jobs:
         --no-progress
         --root-dir ${{ github.workspace }}
         --exclude '^http://localhost'
+        --exclude '^https://(www\.)?linkedin\.com/'
         --accept 200,206,301,302,403,429
         --remap 'https://kevintcoughlin.com/blog/ file://${{ github.workspace }}/blog/'
         'index.html' 'README.md' 'sitemap.xml'
@@ -58,6 +59,10 @@ jobs:
           key: cache-lychee-${{ github.sha }}
           restore-keys: cache-lychee-
 
+      # LinkedIn answers automated clients with the nonstandard status 999,
+      # intermittently (it passed on 0c34fcb and failed on PR #146), so its
+      # URLs are excluded rather than 999 being accepted for every host.
+      #
       # sitemap.xml uses absolute blog URLs. A new post 404s on the live site
       # until this commit is deployed, so check /blog/ against the files here.
       #
