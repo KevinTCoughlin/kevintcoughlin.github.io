@@ -31,7 +31,8 @@
     "@html-eslint/parser": "^0.68.0",
     "eslint": "^10.15.0",
     "http-server": "^14.1.1",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "shiki": "^4.6.0"
   },
   "packageManager": "bun@1.4.5"
 }

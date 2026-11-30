@@ -102,9 +102,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -242,38 +251,36 @@
 <p>The current upload category is <code>trivy-${{ matrix.arch }}</code> on the matrix image job. The <code>build-and-scan</code> job still exists. It only aggregates results, and it does not upload SARIF, which is why that old category is stale.</p>
 <h2 id="the-sarif-step-before-and-after">The SARIF step before and after</h2>
 <p>Before, the SARIF step in <code>.github/workflows/docker.yml</code> and <code>nightly.yml</code> used <code>aquasecurity/trivy-action@v0.36.0</code> with <code>severity</code> and neither of the two options:</p>
-<pre><code class="language-yaml">- name: Run Trivy vulnerability scanner
-  id: trivy
-  uses: aquasecurity/trivy-action@v0.36.0
-  with:
-    image-ref: ${{ env.LOCAL_IMAGE }}
-    format: 'sarif'
-    output: 'trivy-results.sarif'
-    severity: 'CRITICAL,HIGH'
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#83C092">-</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Run Trivy vulnerability scanner</span></span>
+<span class="line"><span style="color:#E69875">  id</span><span style="color:#859289">:</span><span style="color:#A7C080"> trivy</span></span>
+<span class="line"><span style="color:#E69875">  uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> aquasecurity/trivy-action@v0.36.0</span></span>
+<span class="line"><span style="color:#E69875">  with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    image-ref</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ env.LOCAL_IMAGE }}</span></span>
+<span class="line"><span style="color:#E69875">    format</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'sarif'</span></span>
+<span class="line"><span style="color:#E69875">    output</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'trivy-results.sarif'</span></span>
+<span class="line"><span style="color:#E69875">    severity</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'CRITICAL,HIGH'</span></span></code></pre>
 <p>After, in <a href="https://github.com/KevinTCoughlin/cs-server/pull/131">cs-server#131</a> (<a href="https://github.com/KevinTCoughlin/cs-server/commit/153b301ba00152a35dd4fc2c9613f3137ccac15a"><code>153b301</code></a>). <code>nightly.yml</code> mirrors it. The same commit pins <code>trivy-action</code> to the commit behind <code>v0.36.0</code>.</p>
-<pre><code class="language-yaml">- name: Run Trivy vulnerability scanner
-  id: trivy
-  uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-  with:
-    image-ref: ${{ env.LOCAL_IMAGE }}
-    format: 'sarif'
-    output: 'trivy-results.sarif'
-    severity: 'CRITICAL,HIGH'
-    # The Security tab gets what can be acted on: critical and high
-    # findings that have a fixed package to move to. Without the first
-    # option the action ignores `severity` for SARIF and uploads every
-    # level. The table below still lists unfixed findings in the log.
-    limit-severities-for-sarif: true
-    ignore-unfixed: true
-
-- name: Upload Trivy results to GitHub Security
-  uses: github/codeql-action/upload-sarif@v4
-  if: always() &amp;&amp; steps.trivy.outcome == 'success'
-  with:
-    sarif_file: 'trivy-results.sarif'
-    category: trivy-${{ matrix.arch }}
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#83C092">-</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Run Trivy vulnerability scanner</span></span>
+<span class="line"><span style="color:#E69875">  id</span><span style="color:#859289">:</span><span style="color:#A7C080"> trivy</span></span>
+<span class="line"><span style="color:#E69875">  uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25</span><span style="color:#859289;font-style:italic"> # v0.36.0</span></span>
+<span class="line"><span style="color:#E69875">  with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    image-ref</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ env.LOCAL_IMAGE }}</span></span>
+<span class="line"><span style="color:#E69875">    format</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'sarif'</span></span>
+<span class="line"><span style="color:#E69875">    output</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'trivy-results.sarif'</span></span>
+<span class="line"><span style="color:#E69875">    severity</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'CRITICAL,HIGH'</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # The Security tab gets what can be acted on: critical and high</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # findings that have a fixed package to move to. Without the first</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # option the action ignores `severity` for SARIF and uploads every</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # level. The table below still lists unfixed findings in the log.</span></span>
+<span class="line"><span style="color:#E69875">    limit-severities-for-sarif</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span></span>
+<span class="line"><span style="color:#E69875">    ignore-unfixed</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">-</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Upload Trivy results to GitHub Security</span></span>
+<span class="line"><span style="color:#E69875">  uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> github/codeql-action/upload-sarif@v4</span></span>
+<span class="line"><span style="color:#E69875">  if</span><span style="color:#859289">:</span><span style="color:#A7C080"> always() &#x26;&#x26; steps.trivy.outcome == 'success'</span></span>
+<span class="line"><span style="color:#E69875">  with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    sarif_file</span><span style="color:#859289">:</span><span style="color:#A7C080"> 'trivy-results.sarif'</span></span>
+<span class="line"><span style="color:#E69875">    category</span><span style="color:#859289">:</span><span style="color:#A7C080"> trivy-${{ matrix.arch }}</span></span></code></pre>
 <p>The Security tab should then hold only critical and high findings that have a fix. The table step is unchanged. It still uses format <code>table</code> and severity <code>CRITICAL,HIGH,MEDIUM</code>, so the job log still lists critical, high, and medium findings, fixed or not.</p>
 <p>An unfixed critical or high CVE no longer raises an alert and only appears in the job log. When Debian ships a fix, the next scan raises it. If you'd rather see unfixed criticals in the Security tab, drop <code>ignore-unfixed</code> and keep the severity limit.</p>
 <p><code>actionlint</code> passed, and the pull request's own <code>docker.yml</code> run exercised the new options on both architectures.</p>

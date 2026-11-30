@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -252,35 +261,33 @@
 <h2 id="first-wake-the-apple-tv">First, Wake the Apple TV</h2>
 <p>The first SSH check said the Apple TV was connected, but its CEC power state was <code>Off</code> and there was no HDMI signal.</p>
 <p>Pressing Home on the Apple TV remote changed that:</p>
-<pre><code class="language-json">{
-  &quot;hdmiPlugIn&quot;: true,
-  &quot;hdmiSignalExist&quot;: true,
-  &quot;cecPower&quot;: &quot;On&quot;
-}
-</code></pre>
+<pre tabindex="0"><code class="language-json"><span class="line"><span style="color:#D3C6AA">{</span></span>
+<span class="line"><span style="color:#859289">  "</span><span style="color:#E69875">hdmiPlugIn</span><span style="color:#859289">"</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span><span style="color:#859289">,</span></span>
+<span class="line"><span style="color:#859289">  "</span><span style="color:#E69875">hdmiSignalExist</span><span style="color:#859289">"</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span><span style="color:#859289">,</span></span>
+<span class="line"><span style="color:#859289">  "</span><span style="color:#E69875">cecPower</span><span style="color:#859289">"</span><span style="color:#859289">:</span><span style="color:#859289"> "</span><span style="color:#A7C080">On</span><span style="color:#859289">"</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>So a sleeping Apple TV wasn't the problem, or at least not all of it. The screen was still black.</p>
 <h2 id="check-more-than-the-selected-input">Check More Than the Selected Input</h2>
 <p>The following commands run <strong>on the TV</strong>, after logging in through your existing root SSH connection. The <code>&lt;/dev/null</code> redirect keeps <code>luna-send</code> from waiting on SSH's standard input.</p>
-<pre><code class="language-sh"># Connected devices and HDMI signal state
-luna-send -n 1 -w 5000 \
-  luna://com.webos.service.eim/getAllInputStatus '{}' &lt;/dev/null
-
-# Which app LG considers foreground
-luna-send -n 1 -w 5000 \
-  luna://com.webos.applicationManager/getForegroundAppInfo '{}' &lt;/dev/null
-
-# Media pipelines and their foreground state
-luna-send -n 1 -w 5000 \
-  luna://com.webos.media/getActivePipelines '{}' &lt;/dev/null
-
-# What is actually connected to the display's video output
-luna-send -n 1 -w 5000 \
-  luna://com.webos.service.videooutput/getStatus '{}' &lt;/dev/null
-
-# Mute state for each media context
-luna-send -n 1 -w 5000 \
-  luna://com.webos.service.avmutemanager/getMuteInfo '{}' &lt;/dev/null
-</code></pre>
+<pre tabindex="0"><code class="language-sh"><span class="line"><span style="color:#859289;font-style:italic"># Connected devices and HDMI signal state</span></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.service.eim/getAllInputStatus</span><span style="color:#A7C080"> '{}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Which app LG considers foreground</span></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.applicationManager/getForegroundAppInfo</span><span style="color:#A7C080"> '{}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Media pipelines and their foreground state</span></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.media/getActivePipelines</span><span style="color:#A7C080"> '{}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># What is actually connected to the display's video output</span></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.service.videooutput/getStatus</span><span style="color:#A7C080"> '{}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Mute state for each media context</span></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.service.avmutemanager/getMuteInfo</span><span style="color:#A7C080"> '{}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span></code></pre>
 <p>The results disagreed with each other:</p>
 <table>
 <thead>
@@ -298,19 +305,18 @@ luna-send -n 1 -w 5000 \
 <p>The selected input wasn't the whole story. LG's app manager considered HDMI 1 foreground, but the media service still treated its pipelines as background sessions, and the video output had nothing routed to its main display sink.</p>
 <h2 id="the-recovery-that-worked">The Recovery That Worked</h2>
 <p>I restarted the media service and reopened HDMI 1. Substitute the correct HDMI app if your source uses another port.</p>
-<pre><code class="language-sh">systemctl restart umediaserver
-sleep 3
-
-luna-send -n 1 -w 5000 \
-  luna://com.webos.applicationManager/closeByAppId \
-  '{&quot;id&quot;:&quot;com.webos.app.hdmi1&quot;}' &lt;/dev/null
-
-sleep 2
-
-luna-send -n 1 -w 5000 \
-  luna://com.webos.applicationManager/launch \
-  '{&quot;id&quot;:&quot;com.webos.app.hdmi1&quot;}' &lt;/dev/null
-</code></pre>
+<pre tabindex="0"><code class="language-sh"><span class="line"><span style="color:#A7C080">systemctl</span><span style="color:#DBBC7F"> restart</span><span style="color:#DBBC7F"> umediaserver</span></span>
+<span class="line"><span style="color:#A7C080">sleep</span><span style="color:#D699B6"> 3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.applicationManager/closeByAppId</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#A7C080">  '{"id":"com.webos.app.hdmi1"}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">sleep</span><span style="color:#D699B6"> 2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">luna-send</span><span style="color:#DBBC7F"> -n</span><span style="color:#D699B6"> 1</span><span style="color:#DBBC7F"> -w</span><span style="color:#D699B6"> 5000</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">  luna://com.webos.applicationManager/launch</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#A7C080">  '{"id":"com.webos.app.hdmi1"}'</span><span style="color:#E69875"> &#x3C;</span><span style="color:#DBBC7F">/dev/null</span></span></code></pre>
 <p>This interrupts media playback. It doesn't reset the TV or erase its settings.</p>
 <p>Afterward, the main output was connected to HDMI 1 at <strong>3840 × 2160, 60 Hz, Dolby Vision</strong>. The media pipelines became foreground sessions, and the mute manager reported the current session's picture and audio unmuted.</p>
 <p>I checked the screen. Apple TV was back.</p>
@@ -322,8 +328,7 @@ luna-send -n 1 -w 5000 \
 25.68 after-sam: webOS SDK 10.3.1, Home 'com.webos.app.home flutter', services: none
 </code></pre>
 <p>Each process's start time is field 22 of <code>/proc/&lt;pid&gt;/stat</code>, in clock ticks since boot (100 per second here):</p>
-<pre><code class="language-sh">cut -d ' ' -f 1,2,22 /proc/$(pidof umediaserver)/stat /proc/$(pidof sam)/stat
-</code></pre>
+<pre tabindex="0"><code class="language-sh"><span class="line"><span style="color:#A7C080">cut</span><span style="color:#DBBC7F"> -d</span><span style="color:#A7C080"> ' '</span><span style="color:#DBBC7F"> -f</span><span style="color:#DBBC7F"> 1,2,22</span><span style="color:#DBBC7F"> /proc/</span><span style="color:#D3C6AA">$(</span><span style="color:#A7C080">pidof</span><span style="color:#DBBC7F"> umediaserver</span><span style="color:#D3C6AA">)</span><span style="color:#DBBC7F">/stat</span><span style="color:#DBBC7F"> /proc/</span><span style="color:#D3C6AA">$(</span><span style="color:#A7C080">pidof</span><span style="color:#DBBC7F"> sam</span><span style="color:#D3C6AA">)</span><span style="color:#DBBC7F">/stat</span></span></code></pre>
 <pre><code class="language-text">2551 (umediaserver) 1022
 3940 (sam) 2466
 </code></pre>
@@ -362,12 +367,11 @@ com.webos.applicationManager getAppLifeStatus  &lt;- com.webos.media.appobserver
 <h2 id="preparing-for-the-next-boot">Preparing for the Next Boot</h2>
 <p>The installed CleanYourTV version already had an <code>after-sam.sh</code> hook. It asks <code>tvprofile.js</code> which running services need restarting after SAM.</p>
 <p>On this TV, that decision returned an empty string. I changed the <code>afterSam</code> rule in <code>/media/developer/cleanyourtv/tvprofile.js</code> to return <code>umediaserver</code> for <strong>SDK 10.3.1 only</strong>:</p>
-<pre><code class="language-js">// before
-afterSam: (major &gt; 0 &amp;&amp; major &lt; 7) || /\snative$/.test(homeKind) ? 'eim webapp-mgr preload-manager memorymanager' : '',
-
-// after
-afterSam: f.sdk === '10.3.1' ? 'umediaserver' : (major &gt; 0 &amp;&amp; major &lt; 7) || /\snative$/.test(homeKind) ? 'eim webapp-mgr preload-manager memorymanager' : '',
-</code></pre>
+<pre tabindex="0"><code class="language-js"><span class="line"><span style="color:#859289;font-style:italic">// before</span></span>
+<span class="line"><span style="color:#83C092">afterSam</span><span style="color:#859289">:</span><span style="color:#D3C6AA"> (major </span><span style="color:#E69875">></span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> &#x26;&#x26;</span><span style="color:#D3C6AA"> major </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 7</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">||</span><span style="color:#DBBC7F"> /\snative</span><span style="color:#E67E80">$</span><span style="color:#DBBC7F">/</span><span style="color:#859289">.</span><span style="color:#A7C080">test</span><span style="color:#D3C6AA">(homeKind) </span><span style="color:#E69875">?</span><span style="color:#DBBC7F"> 'eim webapp-mgr preload-manager memorymanager'</span><span style="color:#E69875"> :</span><span style="color:#DBBC7F"> ''</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">// after</span></span>
+<span class="line"><span style="color:#83C092">afterSam</span><span style="color:#859289">:</span><span style="color:#D3C6AA"> f</span><span style="color:#859289">.</span><span style="color:#D3C6AA">sdk </span><span style="color:#E69875">===</span><span style="color:#DBBC7F"> '10.3.1'</span><span style="color:#E69875"> ?</span><span style="color:#DBBC7F"> 'umediaserver'</span><span style="color:#E69875"> :</span><span style="color:#D3C6AA"> (major </span><span style="color:#E69875">></span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> &#x26;&#x26;</span><span style="color:#D3C6AA"> major </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 7</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">||</span><span style="color:#DBBC7F"> /\snative</span><span style="color:#E67E80">$</span><span style="color:#DBBC7F">/</span><span style="color:#859289">.</span><span style="color:#A7C080">test</span><span style="color:#D3C6AA">(homeKind) </span><span style="color:#E69875">?</span><span style="color:#DBBC7F"> 'eim webapp-mgr preload-manager memorymanager'</span><span style="color:#E69875"> :</span><span style="color:#DBBC7F"> ''</span><span style="color:#D3C6AA">,</span></span></code></pre>
 <p>Other SDK decisions and the existing legacy service rule stay intact. The existing boot hook then restarts the media service before opening Home. This changes a file under <code>/media/developer/cleanyourtv</code>, not the read-only firmware.</p>
 <p>I saved the original profile first. Rolling back means restoring that copy; the rollback takes effect on the next boot.</p>
 <p>The updated JavaScript passed a syntax check using the TV's own runtime, and the TV returned the expected boot decision.</p>

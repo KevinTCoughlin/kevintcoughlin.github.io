@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -237,62 +246,60 @@
 <p><a href="https://github.com/KevinTCoughlin/deathban-pro/pull/83">deathban-pro#83</a> removed <code>EnricoMi/publish-unit-test-result-action</code> from CI. The workflow had granted <code>checks: write</code> at the top, and OpenSSF Scorecard's Token-Permissions check warns on that scope, including when only a job sets it. The pull-request comment went away with the action. <a href="https://github.com/KevinTCoughlin/deathban-pro/pull/87">deathban-pro#87</a> puts a comment back from a later job whose write scope is <code>pull-requests: write</code>.</p>
 <h2 id="what-the-publish-step-needed">What the publish step needed</h2>
 <p>The build job used to publish results itself:</p>
-<pre><code class="language-yaml">- name: Publish test results
-  uses: EnricoMi/publish-unit-test-result-action@v2
-  if: always()
-  with:
-    files: build/test-results/test/*.xml
-    check_name: Test Results
-    comment_mode: always
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#83C092">-</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Publish test results</span></span>
+<span class="line"><span style="color:#E69875">  uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> EnricoMi/publish-unit-test-result-action@v2</span></span>
+<span class="line"><span style="color:#E69875">  if</span><span style="color:#859289">:</span><span style="color:#A7C080"> always()</span></span>
+<span class="line"><span style="color:#E69875">  with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    files</span><span style="color:#859289">:</span><span style="color:#A7C080"> build/test-results/test/*.xml</span></span>
+<span class="line"><span style="color:#E69875">    check_name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Test Results</span></span>
+<span class="line"><span style="color:#E69875">    comment_mode</span><span style="color:#859289">:</span><span style="color:#A7C080"> always</span></span></code></pre>
 <p>Above that job the workflow permissions were <code>contents: read</code>, <code>checks: write</code>, and <code>pull-requests: write</code>. The step sets <code>check_name: Test Results</code>, so the token has to create a check run. After #83 the top of <code>.github/workflows/ci.yml</code> is <code>contents: read</code>, and that step is gone.</p>
 <h2 id="a-separate-job">A separate job</h2>
 <p>The build job still runs Gradle, on that read-only token. After the tests it uploads <code>build/test-results/test/*.xml</code> as an artifact named <code>junit-xml</code>, and it appends the same counts to the job summary. The summary is <code>GITHUB_STEP_SUMMARY</code>. It needs no extra scope, so a fork, Dependabot, and a push to <code>main</code> still show the counts on the run.</p>
 <p>The comment is the <code>test-results</code> job, as merged in <a href="https://github.com/KevinTCoughlin/deathban-pro/commit/d174f0565f6a4afd327bf8307809d46c325b8d95"><code>d174f05</code></a>. It waits for <code>build</code>. It runs for a same-repo pull request that is not from Dependabot, when the build succeeded or failed:</p>
-<pre><code class="language-yaml"># One comment for same-repo pull requests. The build job stays read-only.
-# Scorecard v5.7 (scorecard-action v2.6.0) warns when the checks scope is
-# write, including at job level, and does not treat pull-requests write as
-# one of those scopes. Fork and Dependabot tokens cannot write from this
-# event; pr-test-results.yml comments for those after CI completes.
-test-results:
-  name: Test result comment
-  needs: build
-  if: &gt;-
-    always() &amp;&amp;
-    github.event_name == 'pull_request' &amp;&amp;
-    github.event.pull_request.head.repo.full_name == github.repository &amp;&amp;
-    github.actor != 'dependabot[bot]' &amp;&amp;
-    (needs.build.result == 'success' || needs.build.result == 'failure')
-  runs-on: ubuntu-24.04
-  timeout-minutes: 5
-  permissions:
-    actions: read
-    contents: read
-    pull-requests: write
-  steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-
-    - name: Download JUnit XML
-      continue-on-error: true
-      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-      with:
-        name: junit-xml
-        path: junit-xml
-
-    - name: Publish pull request comment
-      env:
-        GITHUB_TOKEN: ${{ github.token }}
-        GITHUB_REPOSITORY: ${{ github.repository }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        RESULTS_DIR: junit-xml
-        BUILD_RESULT: ${{ needs.build.result }}
-      run: python3 scripts/test_results_comment.py post
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#859289;font-style:italic"># One comment for same-repo pull requests. The build job stays read-only.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Scorecard v5.7 (scorecard-action v2.6.0) warns when the checks scope is</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># write, including at job level, and does not treat pull-requests write as</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># one of those scopes. Fork and Dependabot tokens cannot write from this</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># event; pr-test-results.yml comments for those after CI completes.</span></span>
+<span class="line"><span style="color:#E69875">test-results</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">  name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Test result comment</span></span>
+<span class="line"><span style="color:#E69875">  needs</span><span style="color:#859289">:</span><span style="color:#A7C080"> build</span></span>
+<span class="line"><span style="color:#E69875">  if</span><span style="color:#859289">:</span><span style="color:#E67E80"> ></span><span style="color:#E69875">-</span></span>
+<span class="line"><span style="color:#A7C080">    always() &#x26;&#x26;</span></span>
+<span class="line"><span style="color:#A7C080">    github.event_name == 'pull_request' &#x26;&#x26;</span></span>
+<span class="line"><span style="color:#A7C080">    github.event.pull_request.head.repo.full_name == github.repository &#x26;&#x26;</span></span>
+<span class="line"><span style="color:#A7C080">    github.actor != 'dependabot[bot]' &#x26;&#x26;</span></span>
+<span class="line"><span style="color:#A7C080">    (needs.build.result == 'success' || needs.build.result == 'failure')</span></span>
+<span class="line"><span style="color:#E69875">  runs-on</span><span style="color:#859289">:</span><span style="color:#A7C080"> ubuntu-24.04</span></span>
+<span class="line"><span style="color:#E69875">  timeout-minutes</span><span style="color:#859289">:</span><span style="color:#D699B6"> 5</span></span>
+<span class="line"><span style="color:#E69875">  permissions</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    actions</span><span style="color:#859289">:</span><span style="color:#A7C080"> read</span></span>
+<span class="line"><span style="color:#E69875">    contents</span><span style="color:#859289">:</span><span style="color:#A7C080"> read</span></span>
+<span class="line"><span style="color:#E69875">    pull-requests</span><span style="color:#859289">:</span><span style="color:#A7C080"> write</span></span>
+<span class="line"><span style="color:#E69875">  steps</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#83C092">    -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Checkout</span></span>
+<span class="line"><span style="color:#E69875">      uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1</span><span style="color:#859289;font-style:italic"> # v7.0.1</span></span>
+<span class="line"><span style="color:#E69875">      with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">        persist-credentials</span><span style="color:#859289">:</span><span style="color:#D699B6"> false</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">    -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Download JUnit XML</span></span>
+<span class="line"><span style="color:#E69875">      continue-on-error</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span></span>
+<span class="line"><span style="color:#E69875">      uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131</span><span style="color:#859289;font-style:italic"> # v7.0.0</span></span>
+<span class="line"><span style="color:#E69875">      with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">        name</span><span style="color:#859289">:</span><span style="color:#A7C080"> junit-xml</span></span>
+<span class="line"><span style="color:#E69875">        path</span><span style="color:#859289">:</span><span style="color:#A7C080"> junit-xml</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">    -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Publish pull request comment</span></span>
+<span class="line"><span style="color:#E69875">      env</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">        GITHUB_TOKEN</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ github.token }}</span></span>
+<span class="line"><span style="color:#E69875">        GITHUB_REPOSITORY</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ github.repository }}</span></span>
+<span class="line"><span style="color:#E69875">        PR_NUMBER</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ github.event.pull_request.number }}</span></span>
+<span class="line"><span style="color:#E69875">        HEAD_SHA</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ github.event.pull_request.head.sha }}</span></span>
+<span class="line"><span style="color:#E69875">        RUN_URL</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}</span></span>
+<span class="line"><span style="color:#E69875">        RESULTS_DIR</span><span style="color:#859289">:</span><span style="color:#A7C080"> junit-xml</span></span>
+<span class="line"><span style="color:#E69875">        BUILD_RESULT</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ needs.build.result }}</span></span>
+<span class="line"><span style="color:#E69875">      run</span><span style="color:#859289">:</span><span style="color:#A7C080"> python3 scripts/test_results_comment.py post</span></span></code></pre>
 <p><code>actions: read</code> is the artifact download. <code>contents: read</code> is the checkout. <code>pull-requests: write</code> is the comment.</p>
 <h2 id="what-scorecard-v57-counts">What Scorecard v5.7 counts</h2>
 <p><code>.github/workflows/scorecard.yml</code> pins <code>ossf/scorecard-action</code> to <code>23f22cd43608bae7a1f1fa2603d7314dee9538a5</code> (<code>v2.6.0</code>). That tag's <code>go.mod</code> requires <code>github.com/ossf/scorecard/v5 v5.7.0</code>.</p>

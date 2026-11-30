@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -238,31 +247,27 @@
 <h2 id="the-jpeg-was-not-on-the-allowlist">The JPEG was not on the allowlist</h2>
 <p>The metadata JSON was already an allowlist that drops GPS. The JPEG was not. A client that asked for the privacy-safe image and a client that fetched the original were not looking at the same promise.</p>
 <p><code>embed_exif</code> copied the image's own directory and wrote three fields over it:</p>
-<pre><code class="language-python">exif = image.getexif()
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#D3C6AA">exif </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> image</span><span style="color:#859289">.</span><span style="color:#A7C080">getexif</span><span style="color:#D3C6AA">()</span></span></code></pre>
 <p>I reproduced that. <code>convert(&quot;RGB&quot;)</code> on a JPEG with a GPS IFD and <code>BodySerialNumber</code> still returned both.</p>
 <h2 id="the-landscape-gate-scored-the-stored-raster">The landscape gate scored the stored raster</h2>
 <p>A portrait stored as a landscape raster with <code>Orientation=6</code> was measured by raw pixels, so it passed <code>landscapes_only</code> and would have been published as a wallpaper. Dropping the orientation tag without rotating the pixels would show that photo sideways.</p>
 <h2 id="start-from-an-empty-exif-directory">Start from an empty EXIF directory</h2>
 <p>Published JPEGs now start from an empty directory and embed only title, artist, and copyright:</p>
-<pre><code class="language-python">exif = Image.Exif()
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#D3C6AA">exif </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Image</span><span style="color:#859289">.</span><span style="color:#A7C080">Exif</span><span style="color:#D3C6AA">()</span></span></code></pre>
 <p><code>open_rgb</code> in <code>src/quality.py</code> applies EXIF orientation to the pixels before style transfer, the quality gate, and the published original. The landscape gate scores those upright dimensions. The source <code>Orientation</code> tag is no longer copied into <code>metadata.json</code>. <code>Orientation</code> was added to the deliberately omitted tag set next to <code>BodySerialNumber</code>, <code>LensSerialNumber</code>, and <code>CameraOwnerName</code>:</p>
-<pre><code class="language-python">_DELIBERATELY_OMITTED = frozenset({
-    &quot;BodySerialNumber&quot;, &quot;LensSerialNumber&quot;, &quot;CameraOwnerName&quot;, &quot;Orientation&quot;,
-})
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#D3C6AA">_DELIBERATELY_OMITTED </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> frozenset</span><span style="color:#D3C6AA">({</span></span>
+<span class="line"><span style="color:#DBBC7F">    "BodySerialNumber"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"LensSerialNumber"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"CameraOwnerName"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"Orientation"</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">})</span></span></code></pre>
 <p><code>open_rgb</code> loads the bytes, applies <code>ImageOps.exif_transpose</code>, then converts to RGB. <code>convert()</code> may return the same object, so the helper copies when that RGB image is the source or the oriented image. The copy survives the source being closed:</p>
-<pre><code class="language-python">with Image.open(BytesIO(image_bytes)) as img:
-    img.load()
-    oriented = ImageOps.exif_transpose(img) or img
-    rgb = oriented.convert(&quot;RGB&quot;)
-    # convert() may return the same object. Copy so the result survives
-    # the source image being closed.
-    if rgb is img or rgb is oriented:
-        rgb = rgb.copy()
-    return rgb
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#E67E80">with</span><span style="color:#D3C6AA"> Image</span><span style="color:#859289">.</span><span style="color:#A7C080">open</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">BytesIO</span><span style="color:#D3C6AA">(image_bytes)) </span><span style="color:#E67E80">as</span><span style="color:#D3C6AA"> img:</span></span>
+<span class="line"><span style="color:#D3C6AA">    img</span><span style="color:#859289">.</span><span style="color:#A7C080">load</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">    oriented </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> ImageOps</span><span style="color:#859289">.</span><span style="color:#A7C080">exif_transpose</span><span style="color:#D3C6AA">(img) </span><span style="color:#E69875">or</span><span style="color:#D3C6AA"> img</span></span>
+<span class="line"><span style="color:#D3C6AA">    rgb </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> oriented</span><span style="color:#859289">.</span><span style="color:#A7C080">convert</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"RGB"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # convert() may return the same object. Copy so the result survives</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # the source image being closed.</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> rgb </span><span style="color:#E69875">is</span><span style="color:#D3C6AA"> img </span><span style="color:#E69875">or</span><span style="color:#D3C6AA"> rgb </span><span style="color:#E69875">is</span><span style="color:#D3C6AA"> oriented:</span></span>
+<span class="line"><span style="color:#D3C6AA">        rgb </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> rgb</span><span style="color:#859289">.</span><span style="color:#A7C080">copy</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D3C6AA"> rgb</span></span></code></pre>
 <p>Already published releases are immutable, so this protects new days.</p>
 <p>After the change the published JPEG keeps title and artist, contains neither the serial nor a GPS IFD, and an <code>Orientation=6</code> raster of 1200x800 decodes as 800x1200. <code>uv run pytest</code> reported 314 passed and 4 skipped.</p>
 <h2 id="what-i-would-repeat">What I would repeat</h2>

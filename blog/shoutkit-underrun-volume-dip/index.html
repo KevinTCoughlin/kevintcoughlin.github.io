@@ -102,9 +102,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -240,56 +249,52 @@
 <h2 id="the-rejoin-fade">The rejoin fade</h2>
 <p>Live radio has no position to resume. After an interruption, a stall, or a dropped connection, playback rejoins the stream at the live edge. The first decoded frames at full volume read as a click or a jump-cut, so since 2026-08-20 <code>silenceForUpcomingPlayback()</code> has set <code>player.volume</code> to zero in <code>start</code>, <code>resume</code>, and <code>replayCurrentStream</code>, and <code>fadeInVolume()</code> has brought it back over 350 ms once AudioStreaming reports <code>.playing</code>.</p>
 <p>The ramp is fourteen steps. The task sleeps, then sets <code>player.volume</code> to <code>Float(step) / Float(steps)</code>. The first assignment is 1/14. The last is 1.</p>
-<pre><code class="language-swift">static let volumeRampDuration = Duration.milliseconds(350)
-static let volumeRampSteps = 14
-
-let steps = Self.volumeRampSteps
-let stepDuration = Self.volumeRampDuration / steps
-for step in 1 ... steps {
-    try? await Task.sleep(for: stepDuration)
-    guard Task.isCancelled == false else { return }
-    self.player.volume = Float(step) / Float(steps)
-}
-</code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> volumeRampDuration </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Duration.milliseconds(</span><span style="color:#D699B6">350</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> volumeRampSteps </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 14</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">let</span><span style="color:#D3C6AA"> steps </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Self.volumeRampSteps</span></span>
+<span class="line"><span style="color:#E67E80">let</span><span style="color:#D3C6AA"> stepDuration </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Self.volumeRampDuration </span><span style="color:#E69875">/</span><span style="color:#D3C6AA"> steps</span></span>
+<span class="line"><span style="color:#E67E80">for</span><span style="color:#D3C6AA"> step </span><span style="color:#E67E80">in</span><span style="color:#D699B6"> 1</span><span style="color:#E69875"> ...</span><span style="color:#D3C6AA"> steps {</span></span>
+<span class="line"><span style="color:#E67E80">    try</span><span style="color:#E69875">?</span><span style="color:#E67E80"> await</span><span style="color:#D3C6AA"> Task.sleep(for: stepDuration)</span></span>
+<span class="line"><span style="color:#E67E80">    guard</span><span style="color:#D3C6AA"> Task.isCancelled </span><span style="color:#E69875">==</span><span style="color:#D699B6"> false</span><span style="color:#E67E80"> else</span><span style="color:#D3C6AA"> { </span><span style="color:#E67E80">return</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#D3C6AA">    self.player.volume </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> Float</span><span style="color:#D3C6AA">(step) </span><span style="color:#E69875">/</span><span style="color:#7FBBB3"> Float</span><span style="color:#D3C6AA">(steps)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>On a rejoin the volume was just zeroed, so that first step is silence becoming audible. On a player that is already at full volume, the same assignment is a dip.</p>
 <h2 id="a-buffer-underrun-reports-playing">A buffer underrun reports .playing</h2>
 <p><code>audioPlayerStateChanged</code> calls <code>fadeInVolume()</code> on every transition into <code>.playing</code>:</p>
-<pre><code class="language-swift">case .playing:
-    self.fadeInVolume()
-    self.reportStatus(.playing, generation: generation)
-</code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">case</span><span style="color:#D3C6AA"> .playing</span><span style="color:#E69875">:</span></span>
+<span class="line"><span style="color:#D3C6AA">    self.fadeInVolume()</span></span>
+<span class="line"><span style="color:#D3C6AA">    self.reportStatus(.playing, generation: generation)</span></span></code></pre>
 <p>AudioStreaming also enters <code>.playing</code> when a buffer underrun ends. Nothing on that path calls <code>silenceForUpcomingPlayback()</code>, so the player is already at full volume. The old <code>fadeInVolume()</code> still cancelled any ramp in flight, waited one step, set the volume to 1/14, and climbed back to 1. On ordinary network jitter during a long listen, the stream returned and then dipped.</p>
 <p>The cancel is its own problem. A <code>.playing</code> that arrives while a rejoin fade is still running would stop the task and leave <code>player.volume</code> wherever the ramp had reached, then start again at 1/14. Coming back from an underrun has to leave a fade that is already running alone.</p>
 <h2 id="arm-the-fade-only-after-silence">Arm the fade only after silence</h2>
 <p><code>silenceForUpcomingPlayback()</code> still zeroes the volume, and it is the only call that arms a fade. <code>fadeInVolume()</code> runs the fourteen steps only when that arm is set. An unarmed <code>.playing</code> returns before it can cancel the task.</p>
-<pre><code class="language-swift">func silenceForUpcomingPlayback() {
-    volumeRampTask?.cancel()
-    volumeRampTask = nil
-    volumeRampArm.arm()
-    player.volume = 0
-}
-
-func fadeInVolume() {
-    guard volumeRampArm.consume() else { return }
-    volumeRampTask?.cancel()
-    volumeRampTask = Task { @MainActor [weak self] in
-        guard let self else { return }
-        let steps = Self.volumeRampSteps
-        let stepDuration = Self.volumeRampDuration / steps
-        for step in 1 ... steps {
-            try? await Task.sleep(for: stepDuration)
-            guard Task.isCancelled == false else { return }
-            self.player.volume = Float(step) / Float(steps)
-        }
-    }
-}
-</code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">func</span><span style="color:#A7C080"> silenceForUpcomingPlayback</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#D3C6AA">    volumeRampTask</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">.cancel()</span></span>
+<span class="line"><span style="color:#D3C6AA">    volumeRampTask </span><span style="color:#E69875">=</span><span style="color:#D699B6"> nil</span></span>
+<span class="line"><span style="color:#D3C6AA">    volumeRampArm.arm()</span></span>
+<span class="line"><span style="color:#D3C6AA">    player.volume </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 0</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">func</span><span style="color:#A7C080"> fadeInVolume</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#E67E80">    guard</span><span style="color:#D3C6AA"> volumeRampArm.consume() </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> { </span><span style="color:#E67E80">return</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#D3C6AA">    volumeRampTask</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">.cancel()</span></span>
+<span class="line"><span style="color:#D3C6AA">    volumeRampTask </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Task { @</span><span style="color:#E69875">MainActor</span><span style="color:#D3C6AA"> [</span><span style="color:#E67E80">weak</span><span style="color:#D3C6AA"> self] </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#E67E80">        guard</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> self </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> { </span><span style="color:#E67E80">return</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> steps </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Self.volumeRampSteps</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> stepDuration </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Self.volumeRampDuration </span><span style="color:#E69875">/</span><span style="color:#D3C6AA"> steps</span></span>
+<span class="line"><span style="color:#E67E80">        for</span><span style="color:#D3C6AA"> step </span><span style="color:#E67E80">in</span><span style="color:#D699B6"> 1</span><span style="color:#E69875"> ...</span><span style="color:#D3C6AA"> steps {</span></span>
+<span class="line"><span style="color:#E67E80">            try</span><span style="color:#E69875">?</span><span style="color:#E67E80"> await</span><span style="color:#D3C6AA"> Task.sleep(for: stepDuration)</span></span>
+<span class="line"><span style="color:#E67E80">            guard</span><span style="color:#D3C6AA"> Task.isCancelled </span><span style="color:#E69875">==</span><span style="color:#D699B6"> false</span><span style="color:#E67E80"> else</span><span style="color:#D3C6AA"> { </span><span style="color:#E67E80">return</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#D3C6AA">            self.player.volume </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> Float</span><span style="color:#D3C6AA">(step) </span><span style="color:#E69875">/</span><span style="color:#7FBBB3"> Float</span><span style="color:#D3C6AA">(steps)</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p><code>consume()</code> answers true once, then false until the next <code>arm()</code>:</p>
-<pre><code class="language-swift">mutating func consume() -&gt; Bool {
-    defer { isArmed = false }
-    return isArmed
-}
-</code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">mutating</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> consume</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">-></span><span style="color:#7FBBB3"> Bool</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    defer</span><span style="color:#D3C6AA"> { isArmed </span><span style="color:#E69875">=</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D3C6AA"> isArmed</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p><code>start</code>, <code>resume</code>, and <code>replayCurrentStream</code> still call <code>silenceForUpcomingPlayback()</code> first, so a real rejoin still fades in. <code>VolumeRampArmTests</code> covers the arm: <code>consume()</code> is false, true once after <code>arm()</code>, and false again. The fade and the arm live in <code>AudioStreamingPlaybackEngine+VolumeRamp.swift</code>. The <code>.playing</code> case is in <code>audioPlayerStateChanged</code>.</p>
 <h2 id="also-in-that-pull-request">Also in that pull request</h2>
 <p>A station re-sends the current <code>StreamTitle</code> for the whole song, often about once a metadata interval, including while the app is backgrounded. When the lookup had produced neither artwork nor an Apple Music link, each repeat published again. That publication calls <code>onTrackHeard</code>, which writes listening history on the main actor, so a song the catalog does not know was a SwiftData fetch and save at that interval. The lookup still retries. An unchanged answer does not write history or the lock screen again. The first miss still publishes, because that <code>.resolved</code> push releases the artwork hold taken at the track boundary.</p>
