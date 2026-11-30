@@ -103,9 +103,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -271,9 +280,8 @@
 </code></pre>
 <p>The cause is a new option in 4.8. <code>SConstruct</code> now has a <code>rendering_device</code> option, on by default, and defines <code>RD_ENABLED</code> from it. In 4.7.2, only the Vulkan driver turned on <code>RD_ENABLED</code> on Android. So <code>vulkan=false</code> now leaves <code>RD_ENABLED</code> defined without <code>VULKAN_ENABLED</code>. The Android display server's destructor calls <code>free_vulkan_global_context()</code> under <code>#if defined(RD_ENABLED)</code>, but the header only declares that function under <code>#ifdef VULKAN_ENABLED</code>.</p>
 <p>The fix is to turn off the new option as well:</p>
-<pre><code class="language-json">&quot;vulkan&quot;: false,
-&quot;rendering_device&quot;: false
-</code></pre>
+<pre tabindex="0"><code class="language-json"><span class="line"><span style="color:#859289">"</span><span style="color:#A7C080">vulkan</span><span style="color:#859289">"</span><span style="color:#D3C6AA">: </span><span style="color:#D699B6">false</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#859289">"</span><span style="color:#A7C080">rendering_device</span><span style="color:#859289">"</span><span style="color:#D3C6AA">: </span><span style="color:#D699B6">false</span></span></code></pre>
 <p>That's also the setting you want: with no Vulkan driver there's nothing for RenderingDevice to drive. You can't put it in a profile you still use for 4.7.2, though, because 4.7.2 doesn't have the option. My trial build adds it on top of the 4.7.2 profile and checks that every option it sets exists in the Godot tree it builds (<a href="https://github.com/cascadiacollections/saltline/pull/154">saltline#154</a>).</p>
 <p>With that change, the stripped 4.8-beta3 arm64 <code>libgodot_android.so</code> is 21,041,224 B, against 23,186,048 B for my shipping 4.7.2 engine. That's 2.1 MB (9%) smaller, before I've tried turning off the new <code>tilemap</code> and <code>texture_streaming</code> modules.</p>
 <p>The same code is on beta2 and on Godot's <code>master</code>, so this isn't a beta3 regression. I only hit it now because beta2's trial never built the stripped engine. If you build a Vulkan-less Godot 4.8, set <code>rendering_device=false</code> too.</p>

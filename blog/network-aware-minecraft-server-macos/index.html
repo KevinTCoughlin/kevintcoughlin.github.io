@@ -103,9 +103,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -252,73 +261,69 @@
 <p>A shell script (<code>mc-server-manager</code>) with LaunchAgents for network monitoring and scheduled restarts.</p>
 <h2 id="wifi-detection-gotcha">WiFi Detection Gotcha</h2>
 <p>The commonly recommended approach:</p>
-<pre><code class="language-bash">networksetup -getairportnetwork en0
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">networksetup</span><span style="color:#DBBC7F"> -getairportnetwork</span><span style="color:#DBBC7F"> en0</span></span></code></pre>
 <p><strong>Returns &quot;not associated&quot; on 6GHz WiFi networks</strong>, even when connected. This is a known bug on newer macOS versions with WiFi 6E.</p>
 <p>The fix is to use <code>system_profiler</code> instead:</p>
-<pre><code class="language-bash">system_profiler SPAirPortDataType | \
-    awk '/Current Network Information:/{getline; gsub(/^[[:space:]]+|:$/,&quot;&quot;); print; exit}'
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">system_profiler</span><span style="color:#DBBC7F"> SPAirPortDataType</span><span style="color:#E69875"> |</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#A7C080">    awk</span><span style="color:#A7C080"> '/Current Network Information:/{getline; gsub(/^[[:space:]]+|:$/,""); print; exit}'</span></span></code></pre>
 <p>This correctly returns the SSID regardless of which band you're connected to.</p>
 <h2 id="configuration">Configuration</h2>
 <p>All settings live in <code>~/.config/mc-server/config</code>:</p>
-<pre><code class="language-bash"># Network
-TARGET_SSID=&quot;HomeWiFi&quot;
-
-# Server
-SERVER_DIR=&quot;$HOME/Development/minecraft/minecraft-server/server&quot;
-SESSION_NAME=&quot;minecraft-server&quot;
-
-# JVM Memory
-MIN_RAM=&quot;4G&quot;
-MAX_RAM=&quot;4G&quot;
-
-# Scheduled restart (24h format, local time)
-RESTART_ENABLED=&quot;true&quot;
-RESTART_HOUR=&quot;00&quot;
-RESTART_MINUTE=&quot;00&quot;
-RESTART_TIMEZONE=&quot;America/Los_Angeles&quot;
-
-# Warning intervals before restart (seconds)
-RESTART_WARNINGS=&quot;300 60 30 10 5&quot;
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#859289;font-style:italic"># Network</span></span>
+<span class="line"><span style="color:#D3C6AA">TARGET_SSID</span><span style="color:#E69875">=</span><span style="color:#A7C080">"HomeWiFi"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Server</span></span>
+<span class="line"><span style="color:#D3C6AA">SERVER_DIR</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$HOME</span><span style="color:#A7C080">/Development/minecraft/minecraft-server/server"</span></span>
+<span class="line"><span style="color:#D3C6AA">SESSION_NAME</span><span style="color:#E69875">=</span><span style="color:#A7C080">"minecraft-server"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># JVM Memory</span></span>
+<span class="line"><span style="color:#D3C6AA">MIN_RAM</span><span style="color:#E69875">=</span><span style="color:#A7C080">"4G"</span></span>
+<span class="line"><span style="color:#D3C6AA">MAX_RAM</span><span style="color:#E69875">=</span><span style="color:#A7C080">"4G"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Scheduled restart (24h format, local time)</span></span>
+<span class="line"><span style="color:#D3C6AA">RESTART_ENABLED</span><span style="color:#E69875">=</span><span style="color:#A7C080">"true"</span></span>
+<span class="line"><span style="color:#D3C6AA">RESTART_HOUR</span><span style="color:#E69875">=</span><span style="color:#A7C080">"00"</span></span>
+<span class="line"><span style="color:#D3C6AA">RESTART_MINUTE</span><span style="color:#E69875">=</span><span style="color:#A7C080">"00"</span></span>
+<span class="line"><span style="color:#D3C6AA">RESTART_TIMEZONE</span><span style="color:#E69875">=</span><span style="color:#A7C080">"America/Los_Angeles"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Warning intervals before restart (seconds)</span></span>
+<span class="line"><span style="color:#D3C6AA">RESTART_WARNINGS</span><span style="color:#E69875">=</span><span style="color:#A7C080">"300 60 30 10 5"</span></span></code></pre>
 <h2 id="jvm-optimization">JVM Optimization</h2>
 <p>The script uses modern Aikar's flags optimized for Paper 1.20+ on Java 21:</p>
-<pre><code class="language-bash">build_jvm_flags() {
-    local flags=(
-        &quot;-Xms${MIN_RAM}&quot; &quot;-Xmx${MAX_RAM}&quot;
-
-        # G1GC optimized for Minecraft's allocation patterns
-        &quot;-XX:+UseG1GC&quot;
-        &quot;-XX:+ParallelRefProcEnabled&quot;
-        &quot;-XX:MaxGCPauseMillis=200&quot;
-        &quot;-XX:+UnlockExperimentalVMOptions&quot;
-        &quot;-XX:+DisableExplicitGC&quot;
-        &quot;-XX:+AlwaysPreTouch&quot;
-
-        # G1GC region sizing
-        &quot;-XX:G1NewSizePercent=30&quot;
-        &quot;-XX:G1MaxNewSizePercent=40&quot;
-        &quot;-XX:G1HeapRegionSize=8M&quot;
-        &quot;-XX:G1ReservePercent=20&quot;
-        &quot;-XX:G1HeapWastePercent=5&quot;
-        &quot;-XX:G1MixedGCCountTarget=4&quot;
-
-        # G1GC tuning
-        &quot;-XX:InitiatingHeapOccupancyPercent=15&quot;
-        &quot;-XX:G1MixedGCLiveThresholdPercent=90&quot;
-        &quot;-XX:G1RSetUpdatingPauseTimePercent=5&quot;
-        &quot;-XX:SurvivorRatio=32&quot;
-        &quot;-XX:MaxTenuringThreshold=1&quot;
-        &quot;-XX:+PerfDisableSharedMem&quot;
-
-        # Debug helpers (no perf impact)
-        &quot;-XX:+HeapDumpOnOutOfMemoryError&quot;
-        &quot;-XX:HeapDumpPath=$DATA_DIR/heapdump.hprof&quot;
-    )
-    echo &quot;${flags[*]}&quot;
-}
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#DBBC7F">build_jvm_flags</span><span style="color:#D3C6AA">()</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    local</span><span style="color:#D3C6AA"> flags</span><span style="color:#E69875">=</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#A7C080">        "-Xms</span><span style="color:#D699B6">${MIN_RAM}</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "-Xmx</span><span style="color:#D699B6">${MAX_RAM}</span><span style="color:#A7C080">"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">        # G1GC optimized for Minecraft's allocation patterns</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+UseG1GC"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+ParallelRefProcEnabled"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:MaxGCPauseMillis=200"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+UnlockExperimentalVMOptions"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+DisableExplicitGC"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+AlwaysPreTouch"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">        # G1GC region sizing</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1NewSizePercent=30"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1MaxNewSizePercent=40"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1HeapRegionSize=8M"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1ReservePercent=20"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1HeapWastePercent=5"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1MixedGCCountTarget=4"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">        # G1GC tuning</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:InitiatingHeapOccupancyPercent=15"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1MixedGCLiveThresholdPercent=90"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:G1RSetUpdatingPauseTimePercent=5"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:SurvivorRatio=32"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:MaxTenuringThreshold=1"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+PerfDisableSharedMem"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">        # Debug helpers (no perf impact)</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:+HeapDumpOnOutOfMemoryError"</span></span>
+<span class="line"><span style="color:#A7C080">        "-XX:HeapDumpPath=</span><span style="color:#D699B6">$DATA_DIR</span><span style="color:#A7C080">/heapdump.hprof"</span></span>
+<span class="line"><span style="color:#D3C6AA">    )</span></span>
+<span class="line"><span style="color:#DBBC7F">    echo</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">${flags</span><span style="color:#D3C6AA">[</span><span style="color:#E69875">*</span><span style="color:#D3C6AA">]</span><span style="color:#D699B6">}</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>Key points:</p>
 <ul>
 <li><strong>G1GC</strong> is ideal for Minecraft's bursty allocation patterns</li>
@@ -328,24 +333,23 @@ RESTART_WARNINGS=&quot;300 60 30 10 5&quot;
 </ul>
 <h2 id="scheduled-restarts">Scheduled Restarts</h2>
 <p>Like production game servers, the script supports scheduled restarts with player warnings:</p>
-<pre><code class="language-bash">restart_server() {
-    local reason=&quot;${1:-Scheduled maintenance}&quot;
-
-    # Warnings at 5m, 1m, 30s, 10s, 5s
-    for secs in 300 60 30 10 5; do
-        server_say &quot;[RESTART] Server restarting in $(format_duration $secs) - $reason&quot;
-        sleep_until_next_warning
-    done
-
-    server_cmd &quot;save-all&quot;
-    server_say &quot;[RESTART] Restarting NOW!&quot;
-    server_cmd &quot;stop&quot;
-
-    # Wait for graceful shutdown, then cleanup and restart
-    cleanup_server
-    start_server
-}
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#DBBC7F">restart_server</span><span style="color:#D3C6AA">()</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    local</span><span style="color:#D3C6AA"> reason</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">${1</span><span style="color:#E69875">:-</span><span style="color:#D699B6">Scheduled</span><span style="color:#D699B6"> maintenance</span><span style="color:#D3C6AA">}</span><span style="color:#A7C080">"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # Warnings at 5m, 1m, 30s, 10s, 5s</span></span>
+<span class="line"><span style="color:#E67E80">    for</span><span style="color:#D3C6AA"> secs</span><span style="color:#E67E80"> in</span><span style="color:#DBBC7F"> 300</span><span style="color:#DBBC7F"> 60</span><span style="color:#DBBC7F"> 30</span><span style="color:#DBBC7F"> 10</span><span style="color:#DBBC7F"> 5</span><span style="color:#D3C6AA">;</span><span style="color:#E67E80"> do</span></span>
+<span class="line"><span style="color:#A7C080">        server_say </span><span style="color:#A7C080">"[RESTART] Server restarting in </span><span style="color:#D3C6AA">$(</span><span style="color:#A7C080">format_duration </span><span style="color:#D699B6">$secs</span><span style="color:#D3C6AA">)</span><span style="color:#A7C080"> - </span><span style="color:#D699B6">$reason</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">        sleep_until_next_warning</span></span>
+<span class="line"><span style="color:#E67E80">    done</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">    server_cmd </span><span style="color:#A7C080">"save-all"</span></span>
+<span class="line"><span style="color:#A7C080">    server_say </span><span style="color:#A7C080">"[RESTART] Restarting NOW!"</span></span>
+<span class="line"><span style="color:#A7C080">    server_cmd </span><span style="color:#A7C080">"stop"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # Wait for graceful shutdown, then cleanup and restart</span></span>
+<span class="line"><span style="color:#A7C080">    cleanup_server</span></span>
+<span class="line"><span style="color:#A7C080">    start_server</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>The <code>cleanup_server</code> function handles maintenance:</p>
 <ul>
 <li>Removes logs older than 7 days</li>
@@ -356,35 +360,32 @@ RESTART_WARNINGS=&quot;300 60 30 10 5&quot;
 <p>Two LaunchAgents handle automation:</p>
 <h3 id="network-monitor">Network Monitor</h3>
 <p><code>com.user.minecraft-server-network</code> - Triggers on WiFi changes:</p>
-<pre><code class="language-xml">&lt;key&gt;WatchPaths&lt;/key&gt;
-&lt;array&gt;
-    &lt;string&gt;/Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist&lt;/string&gt;
-    &lt;string&gt;/Library/Preferences/SystemConfiguration/NetworkInterfaces.plist&lt;/string&gt;
-&lt;/array&gt;
-&lt;key&gt;StartInterval&lt;/key&gt;
-&lt;integer&gt;60&lt;/integer&gt;
-</code></pre>
+<pre tabindex="0"><code class="language-xml"><span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">WatchPaths</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">array</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">string</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">/Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">string</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">string</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">/Library/Preferences/SystemConfiguration/NetworkInterfaces.plist</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">string</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">array</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">StartInterval</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">60</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span></span></code></pre>
 <h3 id="scheduled-restart">Scheduled Restart</h3>
 <p><code>com.user.minecraft-server-restart</code> - Daily at midnight:</p>
-<pre><code class="language-xml">&lt;key&gt;StartCalendarInterval&lt;/key&gt;
-&lt;dict&gt;
-    &lt;key&gt;Hour&lt;/key&gt;
-    &lt;integer&gt;0&lt;/integer&gt;
-    &lt;key&gt;Minute&lt;/key&gt;
-    &lt;integer&gt;0&lt;/integer&gt;
-&lt;/dict&gt;
-</code></pre>
+<pre tabindex="0"><code class="language-xml"><span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">StartCalendarInterval</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;</span><span style="color:#E69875">dict</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">Hour</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">0</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">Minute</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">key</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">    &#x3C;</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span><span style="color:#D3C6AA">0</span><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">integer</span><span style="color:#A7C080">></span></span>
+<span class="line"><span style="color:#A7C080">&#x3C;/</span><span style="color:#E69875">dict</span><span style="color:#A7C080">></span></span></code></pre>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-bash">mc-server-manager status    # Show server state, network, config
-mc-server-manager start     # Start server
-mc-server-manager stop      # Graceful stop with save
-mc-server-manager restart   # Full restart with 5m/1m/30s/10s/5s warnings
-mc-server-manager quick     # Quick restart (10s warning)
-mc-server-manager attach    # Attach to console (Ctrl+B,D to detach)
-mc-server-manager config    # Print current config
-mc-server-manager cleanup   # Run maintenance manually
-mc-server-manager logs      # Tail manager log
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> status</span><span style="color:#859289;font-style:italic">    # Show server state, network, config</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> start</span><span style="color:#859289;font-style:italic">     # Start server</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> stop</span><span style="color:#859289;font-style:italic">      # Graceful stop with save</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> restart</span><span style="color:#859289;font-style:italic">   # Full restart with 5m/1m/30s/10s/5s warnings</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> quick</span><span style="color:#859289;font-style:italic">     # Quick restart (10s warning)</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> attach</span><span style="color:#859289;font-style:italic">    # Attach to console (Ctrl+B,D to detach)</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> config</span><span style="color:#859289;font-style:italic">    # Print current config</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> cleanup</span><span style="color:#859289;font-style:italic">   # Run maintenance manually</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> logs</span><span style="color:#859289;font-style:italic">      # Tail manager log</span></span></code></pre>
 <p>Example output from <code>status</code>:</p>
 <pre><code>=== Minecraft Server ===
 Server running: yes
@@ -418,16 +419,15 @@ JVM: 4G - 4G
 </tbody>
 </table>
 <h2 id="setup">Setup</h2>
-<pre><code class="language-bash"># Load the agents
-launchctl load ~/Library/LaunchAgents/com.user.minecraft-server-network.plist
-launchctl load ~/Library/LaunchAgents/com.user.minecraft-server-restart.plist
-
-# Generate a config file
-mc-server-manager config &gt; ~/.config/mc-server/config
-
-# Edit to taste
-vim ~/.config/mc-server/config
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#859289;font-style:italic"># Load the agents</span></span>
+<span class="line"><span style="color:#A7C080">launchctl</span><span style="color:#DBBC7F"> load</span><span style="color:#DBBC7F"> ~/Library/LaunchAgents/com.user.minecraft-server-network.plist</span></span>
+<span class="line"><span style="color:#A7C080">launchctl</span><span style="color:#DBBC7F"> load</span><span style="color:#DBBC7F"> ~/Library/LaunchAgents/com.user.minecraft-server-restart.plist</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Generate a config file</span></span>
+<span class="line"><span style="color:#A7C080">mc-server-manager</span><span style="color:#DBBC7F"> config</span><span style="color:#E69875"> ></span><span style="color:#DBBC7F"> ~/.config/mc-server/config</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Edit to taste</span></span>
+<span class="line"><span style="color:#A7C080">vim</span><span style="color:#DBBC7F"> ~/.config/mc-server/config</span></span></code></pre>
 <p>Now the server manages itself: starts on home WiFi, stops when leaving, restarts nightly with cleanup, and warns players before any restart.</p>
 
       </article>

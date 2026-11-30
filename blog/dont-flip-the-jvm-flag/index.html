@@ -102,9 +102,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -245,9 +254,8 @@
 <p><code>scripts/measure-compact-headers.sh</code> copies the world with <code>cp -a</code>, once into <code>baseline/world</code> and once into <code>compact/world</code>, both from the original. The second run starts from the same files as the first. The server directory is always one of those copies, and <code>server.properties</code> sets <code>level-name=world</code> there.</p>
 <p>Both runs call <code>scripts/jvm-opts.sh</code> with <code>MEMORY_MODE=fixed</code> and the same heap, GC, and dump settings. The compact run is the only one with <code>COMPACT_OBJECT_HEADERS=true</code>. Before Java starts, the script stops if the baseline flags mention <code>UseCompactObjectHeaders</code>, and it stops if the compact flags are missing the line <code>-XX:+UseCompactObjectHeaders</code>. Each run adds the same <code>-Xlog:gc*</code> options, with a different log path. <code>HeapDumpPath</code> differs by run directory.</p>
 <p>Defaults match a host start: G1, <code>-Xms4G -Xmx4G</code>, view distance 10, simulation distance 10. The measurement server listens on <code>127.0.0.1:25566</code>, with an empty plugins directory, peaceful difficulty, mob spawning off, and <code>pause-when-empty-seconds=-1</code>. After Paper prints <code>Done</code>, it waits 120 seconds, then samples for 180 seconds. The runs are sequential, so one heap is touched at a time, and <code>AlwaysPreTouch</code> touches that whole heap. Leave disk for two full copies.</p>
-<pre><code class="language-bash">./scripts/stop.sh
-./scripts/measure-compact-headers.sh --world server/parkour-spiral
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">./scripts/stop.sh</span></span>
+<span class="line"><span style="color:#A7C080">./scripts/measure-compact-headers.sh</span><span style="color:#DBBC7F"> --world</span><span style="color:#DBBC7F"> server/parkour-spiral</span></span></code></pre>
 <p>The argument is the world directory, the folder that contains <code>level.dat</code>. <code>server/parkour-spiral</code> is the usual map. Java 25 and <code>server/paper.jar</code> have to be on the host. Paper 26.3 will not start on an older JDK.</p>
 <h2 id="what-it-refuses">What it refuses</h2>
 <p>A copy taken while the world is open, or a server whose level is the original, is not a before and after. The harness checks the copy after <code>cp</code> and again immediately before Java starts. It refuses when:</p>
@@ -261,10 +269,9 @@
 <li>the original <code>level.dat</code> checksum changes during the two runs</li>
 </ul>
 <p>A <code>session.lock</code> in the original world prints a warning. The same check is available for a copy made by hand:</p>
-<pre><code class="language-bash">./scripts/measure-compact-headers.sh check-copy \
-    --source server/parkour-spiral \
-    --dest /tmp/parkour-copy
-</code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">./scripts/measure-compact-headers.sh</span><span style="color:#DBBC7F"> check-copy</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">    --source</span><span style="color:#DBBC7F"> server/parkour-spiral</span><span style="color:#A7C080"> \</span></span>
+<span class="line"><span style="color:#DBBC7F">    --dest</span><span style="color:#DBBC7F"> /tmp/parkour-copy</span></span></code></pre>
 <p>Exit 1 means the harness refused to run, or a server did not finish. Exit 0 means a comparison was written, including a rejection.</p>
 <h2 id="what-a-passing-run-has-to-show">What a passing run has to show</h2>
 <p>After warmup the harness samples used heap with <code>jcmd &lt;pid&gt; GC.heap_info</code>, falling back to <code>jstat -gc</code>, every 15 seconds through the soak. Pauses before the warmup mark are ignored, so startup GC stays out of the comparison. Then it sends <code>tps</code> and <code>mspt</code> on the console and stops the server.</p>

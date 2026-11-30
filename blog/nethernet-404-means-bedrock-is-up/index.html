@@ -102,9 +102,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -245,52 +254,48 @@
 <p>That issue said Java Edition is TCP 25565 (server-list status). Bedrock/Geyser is UDP 19132 (RakNet unconnected ping). The change is <a href="https://github.com/KevinTCoughlin/minecraft-server/pull/137">minecraft-server#137</a> (<a href="https://github.com/KevinTCoughlin/minecraft-server/commit/51db676e14c29bbdbd1620eef3c18044ddfe049c"><code>51db676</code></a>).</p>
 <h2 id="any-http-status-on-tcp-19132-is-up">Any HTTP status on TCP 19132 is up</h2>
 <p>Bedrock counts as up when that TCP port accepts a connection and answers HTTP with any status. <code>http_fields</code> in <code>.github/workflows/server-health.yml</code> reads the status code from the first line. <code>HTTP/1.0</code> and <code>HTTP/1.1</code> both count:</p>
-<pre><code class="language-python">def http_fields(data):
-    line = data.split(b&quot;\n&quot;, 1)[0].rstrip(b&quot;\r&quot;)
-    parts = line.split(b&quot; &quot;)
-    if len(parts) &lt; 2:
-        return None
-    version, status = parts[0], parts[1]
-    if version not in (b&quot;HTTP/1.0&quot;, b&quot;HTTP/1.1&quot;):
-        return None
-    if len(status) != 3 or not status.isdigit():
-        return None
-    return {
-        &quot;name&quot;: &quot;NetherNet&quot;,
-        &quot;extra&quot;: f&quot;HTTP {status.decode('ascii')}&quot;,
-        &quot;via&quot;: &quot;nethernet&quot;,
-    }
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#E67E80">def</span><span style="color:#A7C080"> http_fields</span><span style="color:#D3C6AA">(data):</span></span>
+<span class="line"><span style="color:#D3C6AA">    line </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> data</span><span style="color:#859289">.</span><span style="color:#A7C080">split</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">b</span><span style="color:#DBBC7F">"</span><span style="color:#A7C080">\n</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">)[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">]</span><span style="color:#859289">.</span><span style="color:#A7C080">rstrip</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">b</span><span style="color:#DBBC7F">"</span><span style="color:#A7C080">\r</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">    parts </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> line</span><span style="color:#859289">.</span><span style="color:#A7C080">split</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">b</span><span style="color:#DBBC7F">" "</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#A7C080"> len</span><span style="color:#D3C6AA">(parts) </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 2</span><span style="color:#D3C6AA">:</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#83C092"> None</span></span>
+<span class="line"><span style="color:#D3C6AA">    version, status </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> parts[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">], parts[</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">]</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> version </span><span style="color:#E69875">not</span><span style="color:#E69875"> in</span><span style="color:#D3C6AA"> (</span><span style="color:#7FBBB3">b</span><span style="color:#DBBC7F">"HTTP/1.0"</span><span style="color:#D3C6AA">, </span><span style="color:#7FBBB3">b</span><span style="color:#DBBC7F">"HTTP/1.1"</span><span style="color:#D3C6AA">):</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#83C092"> None</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#A7C080"> len</span><span style="color:#D3C6AA">(status) </span><span style="color:#E69875">!=</span><span style="color:#D699B6"> 3</span><span style="color:#E69875"> or</span><span style="color:#E69875"> not</span><span style="color:#D3C6AA"> status</span><span style="color:#859289">.</span><span style="color:#A7C080">isdigit</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#83C092"> None</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#DBBC7F">        "name"</span><span style="color:#D3C6AA">: </span><span style="color:#DBBC7F">"NetherNet"</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">        "extra"</span><span style="color:#D3C6AA">: </span><span style="color:#7FBBB3">f</span><span style="color:#DBBC7F">"HTTP </span><span style="color:#D3C6AA">{status</span><span style="color:#859289">.</span><span style="color:#A7C080">decode</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'ascii'</span><span style="color:#D3C6AA">)}</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">        "via"</span><span style="color:#D3C6AA">: </span><span style="color:#DBBC7F">"nethernet"</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span></code></pre>
 <p>The probe is this GET:</p>
-<pre><code class="language-python">request = (
-    &quot;GET / HTTP/1.1\r\n&quot;
-    f&quot;Host: {host}\r\n&quot;
-    &quot;Connection: close\r\n&quot;
-    &quot;\r\n&quot;
-).encode(&quot;ascii&quot;)
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#D3C6AA">request </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> (</span></span>
+<span class="line"><span style="color:#DBBC7F">    "GET / HTTP/1.1</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span></span>
+<span class="line"><span style="color:#7FBBB3">    f</span><span style="color:#DBBC7F">"Host: </span><span style="color:#D3C6AA">{host}</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span></span>
+<span class="line"><span style="color:#DBBC7F">    "Connection: close</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span></span>
+<span class="line"><span style="color:#DBBC7F">    "</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span></span>
+<span class="line"><span style="color:#D3C6AA">)</span><span style="color:#859289">.</span><span style="color:#A7C080">encode</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"ascii"</span><span style="color:#D3C6AA">)</span></span></code></pre>
 <p><code>MC_HEALTH_BEDROCK_MODE</code> accepts <code>nethernet</code> (the default), <code>raknet</code>, or <code>either</code>. An unset <code>MC_HEALTH_BEDROCK_MODE</code> defaults to <code>nethernet</code> in the workflow. <code>nethernet</code> and <code>either</code> try signaling first. A RakNet pong is still a fallback and also counts as up. A TCP accept that is not HTTP falls back to RakNet. <code>raknet</code> never opens TCP:</p>
-<pre><code class="language-python">def query_bedrock(host, port, timeout, mode):
-    # nethernet is this server's Geyser transport. Signaling answers HTTP
-    # on TCP, and any status is up. either is the same rule, named for
-    # &quot;either protocol&quot;. Both fall back to RakNet when signaling does not
-    # answer, and that pong also counts as up. raknet never opens TCP.
-    if mode != &quot;raknet&quot;:
-        http = query_nethernet(host, port, timeout)
-        if http is not None:
-            return http
-    return query_raknet(host, port, timeout)
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#E67E80">def</span><span style="color:#A7C080"> query_bedrock</span><span style="color:#D3C6AA">(host,</span><span style="color:#D3C6AA"> port,</span><span style="color:#D3C6AA"> timeout,</span><span style="color:#D3C6AA"> mode):</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # nethernet is this server's Geyser transport. Signaling answers HTTP</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # on TCP, and any status is up. either is the same rule, named for</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # "either protocol". Both fall back to RakNet when signaling does not</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # answer, and that pong also counts as up. raknet never opens TCP.</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> mode </span><span style="color:#E69875">!=</span><span style="color:#DBBC7F"> "raknet"</span><span style="color:#D3C6AA">:</span></span>
+<span class="line"><span style="color:#D3C6AA">        http </span><span style="color:#E69875">=</span><span style="color:#A7C080"> query_nethernet</span><span style="color:#D3C6AA">(host, port, timeout)</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> http </span><span style="color:#E69875">is</span><span style="color:#E69875"> not</span><span style="color:#83C092"> None</span><span style="color:#D3C6AA">:</span></span>
+<span class="line"><span style="color:#E67E80">            return</span><span style="color:#D3C6AA"> http</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#A7C080"> query_raknet</span><span style="color:#D3C6AA">(host, port, timeout)</span></span></code></pre>
 <p>The workflow's down-issue text now says:</p>
 <pre><code class="language-text">Bedrock/Geyser signaling is TCP ${MC_HEALTH_BEDROCK_PORT} (NetherNet HTTP, any status). A RakNet unconnected ping on UDP ${MC_HEALTH_BEDROCK_PORT} also counts as up.
 </code></pre>
 <h2 id="the-live-probe">The live probe</h2>
 <p>One live probe of the configured host: <code>nethernet</code> reported <code>19132 up: NetherNet, HTTP 404</code> with Java still up. <code>raknet</code> still reported <code>19132 down: no RakNet unconnected pong</code>.</p>
 <p><code>tests/server-health-driver.py</code> covers HTTP 404, 200, and 500, a TCP accept that is not HTTP, and all three modes. The driver says why 404 is in that list:</p>
-<pre><code class="language-python">    # NetherNet signaling: any HTTP status on TCP is up, and RakNet is not asked.
-    # 404 is what Geyser's built-in server answers for GET /.
-    for status in (404, 200, 500):
-</code></pre>
+<pre tabindex="0"><code class="language-python"><span class="line"><span style="color:#859289;font-style:italic">    # NetherNet signaling: any HTTP status on TCP is up, and RakNet is not asked.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    # 404 is what Geyser's built-in server answers for GET /.</span></span>
+<span class="line"><span style="color:#E67E80">    for</span><span style="color:#D3C6AA"> status </span><span style="color:#E67E80">in</span><span style="color:#D3C6AA"> (</span><span style="color:#D699B6">404</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">200</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">500</span><span style="color:#D3C6AA">):</span></span></code></pre>
 <p>For each of those statuses the stdout has to contain <code>up: NetherNet, HTTP {status}</code>, and the RakNet peer's ping count stays 0. The non-HTTP peer sends <code>b&quot;OK\n&quot;</code> and is not signaling. With no RakNet pong the port stays down, and the detail contains <code>no NetherNet HTTP response or RakNet unconnected pong</code>. <code>raknet</code> ignores signaling: HTTP 404 alone is down, and a pong is still up. <code>either</code> counts the HTTP answer, and it counts a pong when signaling does not answer.</p>
 <h2 id="what-i-would-repeat">What I would repeat</h2>
 <ul>

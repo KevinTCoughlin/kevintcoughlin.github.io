@@ -103,9 +103,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -242,66 +251,59 @@
 <h2 id="the-press-was-taken-by-pause">The press was taken by pause</h2>
 <p>A press is taken by the first action that asks for it. Two actions bound to the same button in the same mode never both fire. <code>input.rs</code> says the order the core asks in is part of the behaviour, and <code>take_pad</code> removes the press it reports.</p>
 <p><code>handle_play_input</code> asks for pause, then for a draft pick, then for aim and fire. Pause wins, and the function returns:</p>
-<pre><code class="language-rust">/// A run in play: pause, draft picks, then aim, fuse, reposition and fire.
-pub(super) fn handle_play_input(&amp;mut self, delta: f64) {
-    if self.action_pressed(Action::Back) {
-        self.input.touch.cancel_drag();
-        self.mode = Mode::Paused;
-        return;
-    }
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#859289;font-style:italic">/// A run in play: pause, draft picks, then aim, fuse, reposition and fire.</span></span>
+<span class="line"><span style="color:#E69875">pub</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">super</span><span style="color:#D3C6AA">) </span><span style="color:#E67E80">fn</span><span style="color:#A7C080"> handle_play_input</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">&#x26;mut</span><span style="color:#D699B6"> self</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> delta</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> f64</span><span style="color:#D3C6AA">)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#A7C080">action_pressed</span><span style="color:#D3C6AA">(</span><span style="color:#83C092">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Back</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#D699B6">        self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">input</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">touch</span><span style="color:#E69875">.</span><span style="color:#A7C080">cancel_drag</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#D699B6">        self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">mode </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> Mode</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Paused</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span></code></pre>
 <p>The draft ask is the next block, over <code>Draft1</code>, <code>Draft2</code> and <code>Draft3</code>, and it returns too. Back's default pad button is B. Draft 3's was B too. Keys 1, 2 and 3, and a tap on the card, never went through that button.</p>
-<pre><code class="language-rust">Action::Draft1 =&gt; (&quot;1&quot;, &quot;X&quot;),
-Action::Draft2 =&gt; (&quot;2&quot;, &quot;A&quot;),
-Action::Draft3 =&gt; (&quot;3&quot;, &quot;B&quot;),
-Action::Back =&gt; (&quot;ESCAPE&quot;, &quot;B&quot;),
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#7FBBB3">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Draft1</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> (</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">1</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">, </span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">X</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Draft2</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> (</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">2</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">, </span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">A</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Draft3</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> (</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">3</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">, </span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">B</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Back</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> (</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">ESCAPE</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">, </span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">B</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">),</span></span></code></pre>
 <p>Pad A is also fire. That one works: the draft is asked before fire, the pick is taken, and the function returns. Pad B lost, because pause is asked before the draft and the function returns there. The third offer stayed on the table, and the pause screen opened over a draft that was still open.</p>
 <p>Draft 3 is now Y. The comment on the binding is the reason Y is free while a draft is up:</p>
-<pre><code class="language-rust">// Y, not B. Pause is B and is read before a draft pick, so a third
-// offer bound to B never took: the press opened the pause screen.
-// Y is free on the draft (reposition, replay and star read it on
-// other screens).
-Action::Draft3 =&gt; (&quot;3&quot;, &quot;Y&quot;),
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#859289;font-style:italic">// Y, not B. Pause is B and is read before a draft pick, so a third</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// offer bound to B never took: the press opened the pause screen.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// Y is free on the draft (reposition, replay and star read it on</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// other screens).</span></span>
+<span class="line"><span style="color:#7FBBB3">Action</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Draft3</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> (</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">3</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">, </span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">Y</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">),</span></span></code></pre>
 <p>B still pauses. The settings screen used to show a draft as two buttons, one row of an action plus an optional second, so it listed X and A and left the third off. The draft row now carries all three actions, which with the defaults reads X/A/Y. With a controller in use, before the draft has been learned, the prompt is <code>X A Y  PICK A MODIFIER</code>. A touchscreen still says <code>TAP A CARD  PICK A MODIFIER</code>. The README row is <code>1 / 2 / 3</code>, <code>X / A / Y</code>, tap a card, and B still pauses.</p>
 <p><code>in_a_draft_pad_b_pauses_and_y_takes_the_third_card</code> presses B, sees <code>Mode::Paused</code> with the phase still <code>Drafting</code> and zero stacks of the third offer, presses B again to resume, then presses Y. The loadout has that offer and the phase has left the draft.</p>
 <h2 id="the-reserve-stopped-at-the-top-of-an-i32">The reserve stopped at the top of an <code>i32</code></h2>
 <p><code>Loadout::cap</code> is <code>i32::MAX</code> unless a modifier imposes one. Taking Forced March drops a reserve of 40 to 15 on the spot. The comment on <code>cap</code> keeps the default open on purpose: a 40-shell ceiling would eat most of a Depot on the first draft, and Depot, Storm Front and Quartermaster would stop being worth taking. Standing Orders reads &quot;One-shot clears grant +1 per consecutive streak.&quot; The streak is a <code>u32</code>. A one-shot clear increments it and adds that count to the shells paid for the screen.</p>
 <p>The old grant was a plain add, then the cap:</p>
-<pre><code class="language-rust">self.shells = (self.shells + n).min(self.loadout.cap());
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">shells </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> (</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">shells </span><span style="color:#E69875">+</span><span style="color:#D3C6AA"> n)</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">loadout</span><span style="color:#E69875">.</span><span style="color:#A7C080">cap</span><span style="color:#D3C6AA">());</span></span></code></pre>
 <p>and the streak was a plain increment, then a cast:</p>
-<pre><code class="language-rust">self.one_shot_streak += 1;
-if self.loadout.standing_orders() {
-    gain += self.one_shot_streak as i32;
-}
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">one_shot_streak </span><span style="color:#E69875">+=</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">loadout</span><span style="color:#E69875">.</span><span style="color:#A7C080">standing_orders</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#D3C6AA">    gain </span><span style="color:#E69875">+=</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">one_shot_streak </span><span style="color:#E67E80">as</span><span style="color:#7FBBB3"> i32</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p><code>i32</code> addition panics on overflow in debug and wraps in release. A reserve at or below zero is <code>Phase::Over(RunOver::OutOfShells)</code>, checked when a shot fails to clear and again when the run advances after a clear. That is the only way a run ends. Casting a streak above <code>i32::MAX</code> wraps too, so the bonus itself could arrive negative. A streak already at <code>u32::MAX</code> wraps to 0 on <code>+= 1</code> in release, and panics in debug.</p>
 <p>A debug panic is the error screen. The hook writes <code>user://crash.txt</code>, and the next frame draws <code>SOMETHING BROKE</code> / <code>THE GAME STOPPED RATHER THAN CARRY ON WRONG.</code> Anything that writes, moves or deletes a file is dropped after a panic, so the half-updated run is not saved over the last good one. The report is the last file that session writes.</p>
 <p>Grants now saturate, then the cap still applies. The supply screen's +6 goes through <code>grant</code> too, instead of its own <code>shells + 6</code>. The streak saturates at <code>u32::MAX</code>, and the bonus is the streak as an <code>i32</code>, or <code>i32::MAX</code> when it does not fit:</p>
-<pre><code class="language-rust">fn grant(&amp;mut self, n: i32) {
-    // An uncapped reserve plus Standing Orders grows without a ceiling.
-    // A wrapping add would panic in debug and, in release, turn a huge
-    // reserve negative and end the run. Stop at `i32::MAX`, then apply
-    // the cap (`i32::MAX` when nothing has imposed one).
-    self.shells = self.shells.saturating_add(n).min(self.loadout.cap());
-}
-</code></pre>
-<pre><code class="language-rust">if shots &lt;= 1 {
-    // Saturating: a streak that has already reached `u32::MAX` must
-    // not wrap, and the bonus paid below must not wrap to a negative
-    // shell count.
-    self.one_shot_streak = self.one_shot_streak.saturating_add(1);
-    if self.loadout.standing_orders() {
-        let bonus = i32::try_from(self.one_shot_streak).unwrap_or(i32::MAX);
-        gain = gain.saturating_add(bonus);
-    }
-} else {
-    self.one_shot_streak = 0;
-}
-self.grant(gain);
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E67E80">fn</span><span style="color:#A7C080"> grant</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">&#x26;mut</span><span style="color:#D699B6"> self</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> n</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> i32</span><span style="color:#D3C6AA">)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // An uncapped reserve plus Standing Orders grows without a ceiling.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // A wrapping add would panic in debug and, in release, turn a huge</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // reserve negative and end the run. Stop at `i32::MAX`, then apply</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // the cap (`i32::MAX` when nothing has imposed one).</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">shells </span><span style="color:#E69875">=</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">shells</span><span style="color:#E69875">.</span><span style="color:#A7C080">saturating_add</span><span style="color:#D3C6AA">(n)</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">loadout</span><span style="color:#E69875">.</span><span style="color:#A7C080">cap</span><span style="color:#D3C6AA">());</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> shots </span><span style="color:#E69875">&#x3C;=</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // Saturating: a streak that has already reached `u32::MAX` must</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // not wrap, and the bonus paid below must not wrap to a negative</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // shell count.</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">one_shot_streak </span><span style="color:#E69875">=</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">one_shot_streak</span><span style="color:#E69875">.</span><span style="color:#A7C080">saturating_add</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">loadout</span><span style="color:#E69875">.</span><span style="color:#A7C080">standing_orders</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#E69875">        let</span><span style="color:#D3C6AA"> bonus </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> i32</span><span style="color:#E69875">::</span><span style="color:#A7C080">try_from</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">one_shot_streak</span><span style="color:#D3C6AA">)</span><span style="color:#E69875">.</span><span style="color:#A7C080">unwrap_or</span><span style="color:#D3C6AA">(</span><span style="color:#83C092">i32</span><span style="color:#E69875">::</span><span style="color:#A7C080">MAX</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#D3C6AA">        gain </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> gain</span><span style="color:#E69875">.</span><span style="color:#A7C080">saturating_add</span><span style="color:#D3C6AA">(bonus);</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">} </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">one_shot_streak </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">grant</span><span style="color:#D3C6AA">(gain);</span></span></code></pre>
 <p><code>depot_grants_its_shells_once_on_take</code> moves a reserve of 10 to 18, so that grant is 8 shells. <code>the_reserve_stops_at_i32_max_instead_of_wrapping</code> takes a Depot at <code>i32::MAX - 1</code> and stops at <code>i32::MAX</code>. The old add would have overflowed there. <code>a_huge_one_shot_streak_does_not_wrap_the_reserve</code> starts from 20 shells with Standing Orders and <code>one_shot_streak</code> already <code>u32::MAX</code>, clears the screen in one shot, and expects <code>i32::MAX</code> shells, the streak still at <code>u32::MAX</code>, and the run not over.</p>
 <h2 id="the-golden-run-digest-stayed">The golden-run digest stayed</h2>
 <p><code>SIM_EPOCH</code> versions the sim's outcomes. A change that alters a replay bumps it. <code>tests/golden_runs.rs</code> hashes the golden-run corpus and requires that epoch's digest. Epoch 6's is <code>0x0e22_2e08_a33e_af8a</code>. This fix leaves the epoch at 6. Adds that stay inside the type are the same values as before, and the pull request records that the golden-run digest did not move.</p>

@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -244,70 +253,68 @@ Error: No artifacts named &quot;github-pages&quot; were found for this workflow 
 <h2 id="put-the-deploy-in-the-next-job">Put the deploy in the next job</h2>
 <p>Upload in a <code>build</code> job. Deploy in a <code>deploy</code> job with <code>needs: build</code>, so it starts only after the upload job has finished. Move the <code>environment</code> block with the deploy step. <code>pages: write</code> and <code>id-token: write</code> stay on the workflow, where they already were.</p>
 <p>Before, <code>.github/workflows/pages.yml</code> did the staging, the upload, and the deploy in one job:</p>
-<pre><code class="language-yaml">jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
-      - name: Stage public site
-        run: |
-          mkdir -p _site
-          cp index.html .nojekyll _site/
-          if [ -d assets ]; then cp -R assets _site/; fi
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: '_site'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#E69875">jobs</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">  deploy</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    environment</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">      name</span><span style="color:#859289">:</span><span style="color:#A7C080"> github-pages</span></span>
+<span class="line"><span style="color:#E69875">      url</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ steps.deployment.outputs.page_url }}</span></span>
+<span class="line"><span style="color:#E69875">    runs-on</span><span style="color:#859289">:</span><span style="color:#A7C080"> ubuntu-24.04</span></span>
+<span class="line"><span style="color:#E69875">    steps</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Checkout</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/checkout@v7</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Setup Pages</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/configure-pages@v6</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Stage public site</span></span>
+<span class="line"><span style="color:#E69875">        run</span><span style="color:#859289">:</span><span style="color:#E67E80"> |</span></span>
+<span class="line"><span style="color:#A7C080">          mkdir -p _site</span></span>
+<span class="line"><span style="color:#A7C080">          cp index.html .nojekyll _site/</span></span>
+<span class="line"><span style="color:#A7C080">          if [ -d assets ]; then cp -R assets _site/; fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Upload artifact</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/upload-pages-artifact@v5</span></span>
+<span class="line"><span style="color:#E69875">        with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">          path</span><span style="color:#859289">:</span><span style="color:#A7C080"> '_site'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Deploy to GitHub Pages</span></span>
+<span class="line"><span style="color:#E69875">        id</span><span style="color:#859289">:</span><span style="color:#A7C080"> deployment</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/deploy-pages@v5</span></span></code></pre>
 <p>After, in <a href="https://github.com/KevinTCoughlin/deathban-pro/pull/82">deathban-pro#82</a> (<a href="https://github.com/KevinTCoughlin/deathban-pro/commit/69e0bf349fd8d3c711a6e67875fbc3d1079bc836"><code>69e0bf3</code></a>):</p>
-<pre><code class="language-yaml">jobs:
-  build:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
-      - name: Stage public site
-        run: |
-          mkdir -p _site
-          cp index.html .nojekyll _site/
-          if [ -d assets ]; then cp -R assets _site/; fi
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: '_site'
-
-  # deploy-pages lists artifacts as soon as it starts. In the same job as the
-  # upload, that list is often still empty (actions/deploy-pages#451). A later
-  # job sees the artifact after the upload job has finished.
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-</code></pre>
+<pre tabindex="0"><code class="language-yaml"><span class="line"><span style="color:#E69875">jobs</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">  build</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    runs-on</span><span style="color:#859289">:</span><span style="color:#A7C080"> ubuntu-24.04</span></span>
+<span class="line"><span style="color:#E69875">    steps</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Checkout</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/checkout@v7</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Setup Pages</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/configure-pages@v6</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Stage public site</span></span>
+<span class="line"><span style="color:#E69875">        run</span><span style="color:#859289">:</span><span style="color:#E67E80"> |</span></span>
+<span class="line"><span style="color:#A7C080">          mkdir -p _site</span></span>
+<span class="line"><span style="color:#A7C080">          cp index.html .nojekyll _site/</span></span>
+<span class="line"><span style="color:#A7C080">          if [ -d assets ]; then cp -R assets _site/; fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Upload artifact</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/upload-pages-artifact@v5</span></span>
+<span class="line"><span style="color:#E69875">        with</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">          path</span><span style="color:#859289">:</span><span style="color:#A7C080"> '_site'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">  # deploy-pages lists artifacts as soon as it starts. In the same job as the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">  # upload, that list is often still empty (actions/deploy-pages#451). A later</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">  # job sees the artifact after the upload job has finished.</span></span>
+<span class="line"><span style="color:#E69875">  deploy</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">    needs</span><span style="color:#859289">:</span><span style="color:#A7C080"> build</span></span>
+<span class="line"><span style="color:#E69875">    environment</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#E69875">      name</span><span style="color:#859289">:</span><span style="color:#A7C080"> github-pages</span></span>
+<span class="line"><span style="color:#E69875">      url</span><span style="color:#859289">:</span><span style="color:#A7C080"> ${{ steps.deployment.outputs.page_url }}</span></span>
+<span class="line"><span style="color:#E69875">    runs-on</span><span style="color:#859289">:</span><span style="color:#A7C080"> ubuntu-24.04</span></span>
+<span class="line"><span style="color:#E69875">    steps</span><span style="color:#859289">:</span></span>
+<span class="line"><span style="color:#83C092">      -</span><span style="color:#E69875"> name</span><span style="color:#859289">:</span><span style="color:#A7C080"> Deploy to GitHub Pages</span></span>
+<span class="line"><span style="color:#E69875">        id</span><span style="color:#859289">:</span><span style="color:#A7C080"> deployment</span></span>
+<span class="line"><span style="color:#E69875">        uses</span><span style="color:#859289">:</span><span style="color:#A7C080"> actions/deploy-pages@v5</span></span></code></pre>
 <p>If a Pages workflow uploads and deploys in one job and then fails with <code>Found 0 artifact(s)</code> right after a successful upload, split it the same way.</p>
 
       </article>

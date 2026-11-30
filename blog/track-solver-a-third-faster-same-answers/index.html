@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -272,13 +281,12 @@
 <h2 id="cheaper-ticks">Cheaper Ticks</h2>
 <h3 id="a-floor-that-wasnt-needed">A floor that wasn't needed</h3>
 <p>The segment index is <code>floor(z / 4)</code>, clamped to the track. At or past the first segment boundary, truncating to an integer is the floor. Below it, the answer is zero.</p>
-<pre><code class="language-rust">let q = z / SEG_LEN;
-if q &lt; 1.0 {
-    0
-} else {
-    (q as u32 as usize).min(self.segments.len() - 1)
-}
-</code></pre>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">let</span><span style="color:#D3C6AA"> q </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> z </span><span style="color:#E69875">/</span><span style="color:#D3C6AA"> SEG_LEN;</span></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> q </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">.</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D699B6">    0</span></span>
+<span class="line"><span style="color:#D3C6AA">} </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">    (q </span><span style="color:#E67E80">as</span><span style="color:#7FBBB3"> u32</span><span style="color:#E67E80"> as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">)</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">segments</span><span style="color:#E69875">.</span><span style="color:#A7C080">len</span><span style="color:#D3C6AA">()</span><span style="color:#E69875"> -</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>The cast goes through <code>u32</code> on purpose. Rust's float-to-integer casts saturate, and the saturating cast to <code>usize</code> is a longer instruction sequence than the one to <code>u32</code>. The clamp to the track length hides the difference.</p>
 <p>A test checks the new form against the old one at every segment edge, at NaN, at both infinities and past 2⁶³.</p>
 <h3 id="stop-dividing">Stop dividing</h3>

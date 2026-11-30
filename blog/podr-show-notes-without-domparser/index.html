@@ -101,9 +101,18 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -251,86 +260,77 @@
 <p>App JS is 17KB gzip. The previous review measured about 15KB, so the reader and its character-reference table are about 2KB.</p>
 <h2 id="read-it-when-something-asks">Read it when something asks</h2>
 <p>A feed can carry hundreds of episodes. Scanning every show-notes string before the list paints blocks the main thread for notes the listener has not asked to see. <code>description</code> is a getter. Spread would read that getter immediately, so the property is defined on the object:</p>
-<pre><code class="language-ts">function defineLazyDescription&lt;T extends object&gt;(
-  target: T,
-  raw: string
-): T &amp; { readonly description: string } {
-  return Object.defineProperty(target, 'description', {
-    enumerable: true,
-    get(): string {
-      return raw ? toPlainText(raw) : '';
-    },
-  }) as T &amp; { readonly description: string };
-}
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E67E80">function</span><span style="color:#A7C080"> defineLazyDescription</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#83C092">T</span><span style="color:#E69875"> extends</span><span style="color:#7FBBB3"> object</span><span style="color:#D3C6AA">>(</span></span>
+<span class="line"><span style="color:#D3C6AA">  target</span><span style="color:#859289">:</span><span style="color:#83C092"> T</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">  raw</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span></span>
+<span class="line"><span style="color:#D3C6AA">)</span><span style="color:#859289">:</span><span style="color:#83C092"> T</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA"> {</span><span style="color:#E69875"> readonly</span><span style="color:#D3C6AA"> description</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#D3C6AA"> }</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">  return</span><span style="color:#D3C6AA"> Object</span><span style="color:#859289">.</span><span style="color:#A7C080">defineProperty</span><span style="color:#D3C6AA">(target,</span><span style="color:#DBBC7F"> 'description'</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">    enumerable</span><span style="color:#859289">:</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#A7C080">    get</span><span style="color:#D3C6AA">()</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">      return</span><span style="color:#D3C6AA"> raw</span><span style="color:#E69875"> ?</span><span style="color:#A7C080"> toPlainText</span><span style="color:#D3C6AA">(raw)</span><span style="color:#E69875"> :</span><span style="color:#DBBC7F"> ''</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">    },</span></span>
+<span class="line"><span style="color:#D3C6AA">  })</span><span style="color:#E67E80"> as</span><span style="color:#83C092"> T</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA"> {</span><span style="color:#E69875"> readonly</span><span style="color:#D3C6AA"> description</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#D3C6AA"> };</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>The list mounts a page of rows, and saving keeps a short prefix of the first sixty. Both read <code>description</code> and pay for those only. The value is the same plain text <code>toPlainText</code> has always returned.</p>
 <p><code>toPlainText</code> remembers 64 recent plain-text results. Opening a podcast reads each visible description once for the row and again when the trimmed copy is saved. The second read is the stored string:</p>
-<pre><code class="language-ts">const cached = plainTextCache.get(value);
-
-if (cached !== undefined) {
-  return rememberPlainText(value, cached);
-}
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> cached </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> plainTextCache</span><span style="color:#859289">.</span><span style="color:#A7C080">get</span><span style="color:#D3C6AA">(value);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> (cached </span><span style="color:#E69875">!==</span><span style="color:#D699B6"> undefined</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#E67E80">  return</span><span style="color:#A7C080"> rememberPlainText</span><span style="color:#D3C6AA">(value, cached);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>A description that is the only field has to be read during the parse. Markup that leaves no text (<code>&lt;br&gt;</code>) is an empty result, the same as a missing description. When the feed already has a title, author, or image, the notes wait until the page shows them.</p>
 <h2 id="hand-the-rest-to-domparser">Hand the rest to DOMParser</h2>
 <p><code>readHtmlText</code> in <code>src/utils/htmlText.ts</code> returns the text a document's body would expose for ordinary markup. Null means the fragment is outside what the scan claims. The caller then uses <code>DOMParser</code>, so the text stays the same.</p>
-<pre><code class="language-ts">const scanned = readHtmlText(prepared);
-
-if (scanned !== null) {
-  text = scanned;
-} else {
-  descriptionParser ??= new DOMParser();
-  text = descriptionParser.parseFromString(prepared, 'text/html').body.textContent ?? '';
-}
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> scanned </span><span style="color:#E69875">=</span><span style="color:#A7C080"> readHtmlText</span><span style="color:#D3C6AA">(prepared);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> (scanned </span><span style="color:#E69875">!==</span><span style="color:#D699B6"> null</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#D3C6AA">  text </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> scanned;</span></span>
+<span class="line"><span style="color:#D3C6AA">} </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">  descriptionParser </span><span style="color:#E69875">??=</span><span style="color:#E67E80"> new</span><span style="color:#A7C080"> DOMParser</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#D3C6AA">  text </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> descriptionParser</span><span style="color:#859289">.</span><span style="color:#A7C080">parseFromString</span><span style="color:#D3C6AA">(prepared, </span><span style="color:#DBBC7F">'text/html'</span><span style="color:#D3C6AA">)</span><span style="color:#859289">.</span><span style="color:#D3C6AA">body</span><span style="color:#859289">.</span><span style="color:#D3C6AA">textContent </span><span style="color:#E69875">??</span><span style="color:#DBBC7F"> ''</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
 <p>A space is inserted before <code>br</code>, <code>/p</code>, <code>/div</code>, <code>/li</code>, and heading closers before either reader runs. That space survives as text once the tag is gone, so adjacent paragraphs do not run together, and the two readers stay in agreement.</p>
 <p>The scan refuses these tags, and any character reference it does not know completely:</p>
-<pre><code class="language-ts">const RAW_TAGS = new Set([
-  'script',
-  'style',
-  'title',
-  'template',
-  'textarea',
-  'xmp',
-  'iframe',
-  'noembed',
-  'noframes',
-  'plaintext',
-  'svg',
-  'math',
-]);
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> RAW_TAGS </span><span style="color:#E69875">=</span><span style="color:#E67E80"> new</span><span style="color:#A7C080"> Set</span><span style="color:#D3C6AA">([</span></span>
+<span class="line"><span style="color:#DBBC7F">  'script'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'style'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'title'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'template'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'textarea'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'xmp'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'iframe'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'noembed'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'noframes'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'plaintext'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'svg'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#DBBC7F">  'math'</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">]);</span></span></code></pre>
 <p>Script, style, title, and template land in the document head, so their contents were never part of <code>body.textContent</code>. The scanner returns null for them instead of guessing, and <code>toPlainText</code> then matches the document:</p>
-<pre><code class="language-ts">expect(readHtmlText('&lt;script&gt;alert(1)&lt;/script&gt;Shown')).toBeNull();
-expect(readHtmlText('&lt;style&gt;p{}&lt;/style&gt;Hi')).toBeNull();
-expect(readHtmlText('&lt;svg&gt;&lt;text&gt;icon&lt;/text&gt;&lt;/svg&gt;')).toBeNull();
-expect(readHtmlText('&lt;p&gt;Ordinary&lt;/p&gt;')).toBe('Ordinary');
-</code></pre>
-<pre><code class="language-ts">expect(toPlainText('&lt;script&gt;alert(1)&lt;/script&gt;Shown as text')).toBe('Shown as text');
-expect(toPlainText('&lt;style&gt;p{color:red}&lt;/style&gt;Hi')).toBe('Hi');
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">readHtmlText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;script>alert(1)&#x3C;/script>Shown'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBeNull</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">readHtmlText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;style>p{}&#x3C;/style>Hi'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBeNull</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">readHtmlText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;svg>&#x3C;text>icon&#x3C;/text>&#x3C;/svg>'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBeNull</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">readHtmlText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;p>Ordinary&#x3C;/p>'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'Ordinary'</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">toPlainText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;script>alert(1)&#x3C;/script>Shown as text'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'Shown as text'</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">toPlainText</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;style>p{color:red}&#x3C;/style>Hi'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'Hi'</span><span style="color:#D3C6AA">);</span></span></code></pre>
 <p><code>DOMParser</code> runs with scripting disabled. Scripts do not run and images do not load. <code>&lt;noscript&gt;</code> is ordinary markup in that mode, and its text is kept.</p>
 <p>A name that is only a prefix of a real reference refuses the scan, so the HTML parser can apply the longest-match rule. <code>&amp;ampere;</code> stays <code>&amp;ere;</code> rather than being guessed.</p>
 <p>The comment on <code>toPlainText</code> says building a document per episode is what janks a feed of long show notes, and a worker cannot host <code>DOMParser</code>. Markup the string reader will not claim still goes through <code>DOMParser</code>. The scan itself needs no DOM, and copying a multi-megabyte feed across threads costs more than doing it here.</p>
 <h2 id="the-two-lines-on-screen-stay-in-css">The two lines on screen stay in CSS</h2>
 <p>The full note is still what gets shown. The two-line clamp stays in CSS, so find-in-page and screen readers keep the rest. The long-notes fixture checks that the scan reads the tail:</p>
-<pre><code class="language-ts">// The tail is still there: the scan does not stop at the two lines on screen.
-expect(text.endsWith('Episode 7.')).toBe(true);
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#859289;font-style:italic">// The tail is still there: the scan does not stop at the two lines on screen.</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(text</span><span style="color:#859289">.</span><span style="color:#A7C080">endsWith</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'Episode 7.'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">);</span></span></code></pre>
 <h2 id="an-independent-domparser-is-the-oracle">An independent DOMParser is the oracle</h2>
 <p>The tests compare <code>toPlainText</code> with <code>domPlainText</code>, which calls <code>DOMParser</code> itself, including hostile markup. A faster reader cannot pass by being compared with itself.</p>
-<pre><code class="language-ts">text =
-  new DOMParser().parseFromString(text.replace(blockBoundary, ' $&amp;'), 'text/html').body
-    .textContent ?? '';
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#D3C6AA">text </span><span style="color:#E69875">=</span></span>
+<span class="line"><span style="color:#E67E80">  new</span><span style="color:#A7C080"> DOMParser</span><span style="color:#D3C6AA">()</span><span style="color:#859289">.</span><span style="color:#A7C080">parseFromString</span><span style="color:#D3C6AA">(text</span><span style="color:#859289">.</span><span style="color:#A7C080">replace</span><span style="color:#D3C6AA">(blockBoundary, </span><span style="color:#DBBC7F">' $&#x26;'</span><span style="color:#D3C6AA">), </span><span style="color:#DBBC7F">'text/html'</span><span style="color:#D3C6AA">)</span><span style="color:#859289">.</span><span style="color:#D3C6AA">body</span></span>
+<span class="line"><span style="color:#859289">    .</span><span style="color:#D3C6AA">textContent </span><span style="color:#E69875">??</span><span style="color:#DBBC7F"> ''</span><span style="color:#D3C6AA">;</span></span></code></pre>
 <p>A long show-notes fixture asserts the scanner does not call <code>parseFromString</code>. A feed of notes that do need the parser asserts nothing is parsed until <code>description</code> is read, and a second read does not parse again:</p>
-<pre><code class="language-ts">expect(parseFromString).not.toHaveBeenCalled();
-expect(items[0].description).toBe('One');
-expect(parseFromString).toHaveBeenCalledTimes(1);
-// The same episode's notes are already plain text.
-expect(items[0].description).toBe('One');
-expect(parseFromString).toHaveBeenCalledTimes(1);
-</code></pre>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(parseFromString)</span><span style="color:#859289">.</span><span style="color:#D3C6AA">not</span><span style="color:#859289">.</span><span style="color:#A7C080">toHaveBeenCalled</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(items[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">]</span><span style="color:#859289">.</span><span style="color:#D3C6AA">description)</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'One'</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(parseFromString)</span><span style="color:#859289">.</span><span style="color:#A7C080">toHaveBeenCalledTimes</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// The same episode's notes are already plain text.</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(items[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">]</span><span style="color:#859289">.</span><span style="color:#D3C6AA">description)</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'One'</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(parseFromString)</span><span style="color:#859289">.</span><span style="color:#A7C080">toHaveBeenCalledTimes</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">);</span></span></code></pre>
 <p>281 tests passed, lint reported no new warnings, and the production build succeeded.</p>
 <h2 id="what-i-would-repeat">What I would repeat</h2>
 <ul>

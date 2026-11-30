@@ -22,6 +22,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as prettier from 'prettier';
+import { createHighlighter } from 'shiki';
 
 const SITE = 'https://kevintcoughlin.com';
 const BLOG_URL = `${SITE}/blog/`;
@@ -34,6 +35,65 @@ const HOME_POSTS = 3;
 
 const escape = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const decode = (s) =>
+  s
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+// Fenced code is highlighted at build time, so pages and the feed need no JS.
+// Everforest Dark suits the green palette, and every token color it uses here
+// is at least 5.5:1 against the code background (WCAG AA).
+const CODE_THEME = 'everforest-dark';
+const highlighter = await createHighlighter({
+  themes: [CODE_THEME],
+  langs: [
+    'bash',
+    'cpp',
+    'dockerfile',
+    'go',
+    'js',
+    'json',
+    'kotlin',
+    'python',
+    'rust',
+    'swift',
+    'toml',
+    'ts',
+    'xml',
+    'yaml',
+  ],
+});
+const CODE_ALIASES = { sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash' };
+
+// Swap each fenced block for highlighted spans. Untagged, `text` and unknown
+// languages stay plain. The site CSS styles the <pre>, so drop the theme's
+// background and keep a language class on <code>.
+function highlightCode(html) {
+  return html.replace(
+    /<pre><code class="language-([\w+-]+)">([\s\S]*?)<\/code><\/pre>/g,
+    (block, tag, body) => {
+      const lang = CODE_ALIASES[tag] ?? tag;
+      if (!highlighter.getLoadedLanguages().includes(lang)) return block;
+      return highlighter.codeToHtml(decode(body).replace(/\n$/, ''), {
+        lang,
+        theme: CODE_THEME,
+        transformers: [
+          {
+            pre(node) {
+              node.properties = { tabindex: '0' };
+            },
+            code(node) {
+              node.properties.class = `language-${tag}`;
+            },
+          },
+        ],
+      });
+    }
+  );
+}
 
 // Lowercase words, digits, and single hyphens: `github-actions`, not `GitHub Actions`.
 const TAG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -143,8 +203,8 @@ function parsePost(file) {
 
   const slug = file.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/\.md$/, '');
   // Root-relative links would break in feed readers; make every URL absolute.
-  const html = addHeadingIds(
-    Bun.markdown.html(markdown).replace(/(href|src)="\//g, `$1="${SITE}/`)
+  const html = highlightCode(
+    addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\//g, `$1="${SITE}/`))
   );
   return {
     slug,
@@ -473,9 +533,18 @@ ${social}
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       code {
         font-family: var(--mono);
         font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
       }
       table {
         display: block;
@@ -824,13 +893,6 @@ function removeEmptyDirs(dir) {
   }
   if (readdirSync(dir).length === 0) rmSync(dir);
 }
-
-const decode = (s) =>
-  s
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
 
 function assertPage(path, html) {
   if (!path.startsWith('blog/') || !path.endsWith('.html')) return;
