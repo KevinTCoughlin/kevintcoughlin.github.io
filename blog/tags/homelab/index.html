@@ -222,6 +222,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "The benchmark said REJECT and measured nothing",
+            "url": "https://kevintcoughlin.com/blog/benchmark-that-never-collected/",
+            "datePublished": "2026-12-01T16:20:00Z",
+            "dateModified": "2026-12-01T16:20:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "Don't flip the JVM flag, measure it on a copy of the world",
             "url": "https://kevintcoughlin.com/blog/dont-flip-the-jvm-flag/",
             "datePublished": "2026-11-25T17:20:00Z",
@@ -244,23 +251,29 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 3,
+          "numberOfItems": 4,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "The benchmark said REJECT and measured nothing",
+              "url": "https://kevintcoughlin.com/blog/benchmark-that-never-collected/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "Don't flip the JVM flag, measure it on a copy of the world",
               "url": "https://kevintcoughlin.com/blog/dont-flip-the-jvm-flag/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "Running a 32-bit Counter-Strike 1.6 server on Apple silicon (without Rosetta)",
               "url": "https://kevintcoughlin.com/blog/cs16-server-apple-silicon/"
             },
             {
               "@type": "ListItem",
-              "position": 3,
+              "position": 4,
               "name": "Network-Aware Minecraft Server on macOS",
               "url": "https://kevintcoughlin.com/blog/network-aware-minecraft-server-macos/"
             }
@@ -276,8 +289,18 @@
     </header>
     <main class="shell">
       <h1>homelab</h1>
-      <p class="meta">3 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">4 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-01T16:20:00Z">December 1, 2026</time>
+          <h2><a href="/blog/benchmark-that-never-collected/">The benchmark said REJECT and measured nothing</a></h2>
+          <p>The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/homelab/" aria-current="page">homelab</a></li>
+            <li><a href="/blog/tags/minecraft/">minecraft</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-11-25T17:20:00Z">November 25, 2026</time>
           <h2><a href="/blog/dont-flip-the-jvm-flag/">Don't flip the JVM flag, measure it on a copy of the world</a></h2>

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/benchmark-that-never-collected/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The benchmark said REJECT and measured nothing — Kevin Coughlin" />
+    <meta property="og:description" content="The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/benchmark-that-never-collected/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-01T16:20:00Z" />
+    <meta property="article:modified_time" content="2026-12-01T16:20:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="homelab" />
+    <meta property="article:tag" content="minecraft" />
+    <meta property="article:tag" content="performance" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="The benchmark said REJECT and measured nothing — Kevin Coughlin" />
+    <meta name="twitter:description" content="The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>The benchmark said REJECT and measured nothing — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "The benchmark said REJECT and measured nothing",
+        "description": "The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-01T16:20:00Z",
+        "dateModified": "2026-12-01T16:20:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/benchmark-that-never-collected/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/benchmark-that-never-collected/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>The benchmark said REJECT and measured nothing</h1>
+        <time datetime="2026-12-01T16:20:00Z">December 1, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/homelab/">homelab</a></li>
+          <li><a href="/blog/tags/minecraft/">minecraft</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+        </ul>
+<p>The harness said REJECT on a +28.1% heap. Neither run collected after the warmup mark, so heap used was allocation and the pause gate compared 0 with 0.</p>
+<p>The harness is the one from <a href="https://kevintcoughlin.com/blog/dont-flip-the-jvm-flag/">Don't flip the JVM flag, measure it on a copy of the world</a>. The write-up is on <a href="https://github.com/KevinTCoughlin/minecraft-server/issues/129#issuecomment-7246466477">minecraft-server#129</a>.</p>
+<h2 id="the-run">The run</h2>
+<p>I measured on 2026-11-28 with <code>scripts/measure-compact-headers.sh</code> at <a href="https://github.com/KevinTCoughlin/minecraft-server/commit/51db676e14c29bbdbd1620eef3c18044ddfe049c"><code>51db676</code></a>. Paper 26.3, the server's own jar. Temurin 25.0.5.1. An AMD Ryzen AI 7 PRO 350 on Fedora 46. The live server stayed up. I saved with <code>save-all flush</code> and copied the world out, so the copy is of an open world. The copy was 6680 KB.</p>
+<p>Defaults: <code>-Xms4G -Xmx4G</code>, G1, view and simulation distance 10, 120 s warmup, 180 s soak.</p>
+<table>
+<thead>
+<tr><th>Metric</th><th align="right">Baseline</th><th align="right">Compact</th><th align="right">Delta</th></tr>
+</thead>
+<tbody>
+<tr><td>Heap used after warmup (MB)</td><td align="right">845.2</td><td align="right">1082.7</td><td align="right">+28.1%</td></tr>
+<tr><td>Heap high-water during soak (MB)</td><td align="right">912.8</td><td align="right">1150.7</td><td align="right">+26.1%</td></tr>
+<tr><td>GC pauses in soak (count)</td><td align="right">0</td><td align="right">0</td><td align="right"></td></tr>
+<tr><td>TPS 1m</td><td align="right">20.0</td><td align="right">20.0</td><td align="right"></td></tr>
+<tr><td>MSPT 1m avg</td><td align="right">0.1</td><td align="right">0.1</td><td align="right"></td></tr>
+</tbody>
+</table>
+<h2 id="nothing-collected">Nothing collected</h2>
+<p>Both runs had zero collections after startup. The last GC line in each <code>gc.log</code> is at 12 s on the baseline and 7 s on the compact run, both before <code>Done</code>. A 4G heap and a 6.6 MB idle world never fill the young generation in that window. Heap used is garbage allocated since the last startup collection. The compact run's last startup collection happened earlier and left more behind, 501M on that run and 296M on the baseline. The +28% says nothing about the flag.</p>
+<p>Pauses before the warmup mark are ignored. An empty list after the mark is stored as max 0 and p99 0. <code>float_le_tol</code> is <code>c &lt;= b + tolerance</code>, and the tolerance here is 0, so 0 against 0 passes. TPS was 20.0 on both sides. MSPT was 0.1 on both sides. Those gates write <code>verdict</code> only for a miss or a regression, so they left it alone. The heap gate set <code>REJECT</code>: the post-warmup sample and the soak high-water both have to be strictly lower, and 1082.7 and 1150.7 are higher.</p>
+<h2 id="live-bytes-after-a-forced-collection">Live bytes after a forced collection</h2>
+<p>To get a comparable number I started each configuration again from its run directory with the same <code>flags.txt</code>, waited 120 s after <code>Done</code>, and took <code>jcmd &lt;pid&gt; GC.class_histogram</code> three times, 20 s apart. That command runs a full collection and totals what survives. The harness still summarizes heap samples and the pause log.</p>
+<table>
+<thead>
+<tr><th></th><th>Baseline</th><th>Compact</th><th>Delta</th></tr>
+</thead>
+<tbody>
+<tr><td>Live objects</td><td>5,578,326 / 5,575,427 / 5,577,234</td><td>5,577,991 / 5,574,239 / 5,576,040</td><td>same</td></tr>
+<tr><td>Live bytes (MB)</td><td>258.3 / 258.3 / 258.4</td><td>239.1 / 239.0 / 239.1</td><td>-7.4%</td></tr>
+<tr><td><code>net.minecraft.world.phys.AABB</code> (bytes)</td><td>26,770,368</td><td>23,428,496</td><td>-12.5%</td></tr>
+</tbody>
+</table>
+<p>Same object count, about 19 MB less live heap. The flag does shrink the live heap on this world, by about 7%. There were no pauses to compare, so no pause or TPS difference could be measured. The issue's bar is a smaller heap with pauses and TPS no worse. This idle copy produced no pauses, and a larger world under load is still the measurement that decides it. The harness verdict was <code>REJECT</code> for the wrong reason.</p>
+<h2 id="inconclusive-then-one-place-that-writes-the-verdict">INCONCLUSIVE, then one place that writes the verdict</h2>
+<p><a href="https://github.com/KevinTCoughlin/minecraft-server/pull/139">minecraft-server#139</a> (<a href="https://github.com/KevinTCoughlin/minecraft-server/commit/8a807aae8ceba102840a7913604fb192e303db46"><code>8a807aa</code></a>) changes <code>scripts/measure-compact-headers.sh</code>. If either run has no GC pause during the soak, the heap and pause gates are inconclusive, and <code>summary.md</code> names the run. The note says to use a longer <code>--soak</code>, a smaller <code>--max-ram</code>, or a busier world.</p>
+<p><code>verdict</code> starts as <code>ACCEPT</code>. Each gate used to assign it. The TPS gate was this, and the heap, pause, and MSPT gates assigned <code>verdict</code> the same way:</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> [[ </span><span style="color:#E69875">-z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_tps</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_tps</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    verdict</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">INCONCLUSIVE</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">Paper 1m TPS is missing. The server must be up long enough for /tps to print a number, not *."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#E69875"> !</span><span style="color:#A7C080"> float_ge_tol</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_tps</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_tps</span><span style="color:#A7C080">"</span><span style="color:#D699B6"> 0.05</span><span style="color:#D3C6AA">; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    verdict</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">REJECT</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">TPS is worse."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">fi</span></span></code></pre>
+<p>A pass wrote nothing, so a missing heap sample followed by equal TPS stayed <code>INCONCLUSIVE</code>. Missing TPS after a worse heap wrote <code>INCONCLUSIVE</code> over that <code>REJECT</code>. The last assignment decided.</p>
+<p>The gates now set two flags. A measured regression is <code>REJECT</code>. Otherwise a missing or unusable number, including a run that never collects, is <code>INCONCLUSIVE</code>. Otherwise <code>verdict</code> stays <code>ACCEPT</code>.</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#859289;font-style:italic"># Heap and pause figures only mean something if each run collected during</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># the soak. With no collection, "heap used" is garbage allocated since the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># last startup GC, not live data, and an empty pause list compares 0 to 0.</span></span>
+<span class="line"><span style="color:#E69875">local</span><span style="color:#D3C6AA"> no_gc</span><span style="color:#E69875">=</span><span style="color:#A7C080">""</span></span>
+<span class="line"><span style="color:#D3C6AA">[[ </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$b_pause_n</span><span style="color:#A7C080">"</span><span style="color:#E69875"> -gt</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA"> ]] </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> no_gc</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${no_gc}</span><span style="color:#A7C080">baseline "</span></span>
+<span class="line"><span style="color:#D3C6AA">[[ </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$c_pause_n</span><span style="color:#A7C080">"</span><span style="color:#E69875"> -gt</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA"> ]] </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> no_gc</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${no_gc}</span><span style="color:#A7C080">compact "</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Missing or unusable numbers make the run inconclusive. Worse numbers that</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># were measured properly reject it, and that wins over inconclusive.</span></span>
+<span class="line"><span style="color:#E69875">local</span><span style="color:#D3C6AA"> rejected</span><span style="color:#E69875">=</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA"> inconclusive</span><span style="color:#E69875">=</span><span style="color:#D699B6">0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> [[ </span><span style="color:#E69875">-n</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$no_gc</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    inconclusive</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">No GC ran during the soak in: </span><span style="color:#D699B6">${no_gc</span><span style="color:#E69875">%</span><span style="color:#D699B6"> }</span><span style="color:#A7C080">. Heap and pause figures are not comparable (heap used is allocation since the last startup collection, not live data). Use a longer --soak, a smaller --max-ram, or a busier world."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#D3C6AA"> [[ </span><span style="color:#E69875">-z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_heap</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_heap</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_high</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_high</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    inconclusive</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">Heap samples are missing (jcmd GC.heap_info or jstat -gc)."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#E69875"> !</span><span style="color:#A7C080"> float_lt</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_heap</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_heap</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> !</span><span style="color:#A7C080"> float_lt</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_high</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_high</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    rejected</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">Heap is not smaller on both the post-warmup sample and the soak high-water."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> [[ </span><span style="color:#E69875">-n</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$no_gc</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#DBBC7F">    :</span><span style="color:#859289;font-style:italic"> # reported above</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#D3C6AA"> [[ </span><span style="color:#E69875">-z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_pause_max</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_pause_max</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_p99</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> -z</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_p99</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    inconclusive</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">GC pause stats are missing."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#E69875"> !</span><span style="color:#A7C080"> float_le_tol</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_pause_max</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_pause_max</span><span style="color:#A7C080">"</span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> ||</span><span style="color:#E69875"> !</span><span style="color:#A7C080"> float_le_tol</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$c_p99</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$b_p99</span><span style="color:#A7C080">"</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA">; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    rejected</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1</span></span>
+<span class="line"><span style="color:#D3C6AA">    reasons</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">${reasons}</span><span style="color:#A7C080">GC pauses are worse (max or p99)."$'\n'</span></span>
+<span class="line"><span style="color:#E67E80">fi</span></span></code></pre>
+<p>TPS and MSPT set the same flags. Then one block writes the word:</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> [[ </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$rejected</span><span style="color:#A7C080">"</span><span style="color:#E69875"> -eq</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    verdict</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">REJECT</span></span>
+<span class="line"><span style="color:#E67E80">elif</span><span style="color:#D3C6AA"> [[ </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$inconclusive</span><span style="color:#A7C080">"</span><span style="color:#E69875"> -eq</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA"> ]]; </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">    verdict</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">INCONCLUSIVE</span></span>
+<span class="line"><span style="color:#E67E80">fi</span></span></code></pre>
+<p><code>docs/compact-object-headers.md</code> states the same rule. A measured regression (bigger heap, worse pauses, TPS, or MSPT) is <code>REJECT</code> even when another number is missing.</p>
+<h2 id="what-the-fixtures-lock-in">What the fixtures lock in</h2>
+<p><code>tests/compact-headers.sh</code> builds synthetic logs. The heap and TPS figures below are the fixture's, not the run above. <code>drop_soak_gc</code> removes <code>GC(1)</code>. That is the fixture's pause after the warmup mark. <code>GC(0)</code> at 1 s stays, and the fixture's warmup mark is 100, so the comparison already ignores it.</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#DBBC7F">drop_soak_gc</span><span style="color:#D3C6AA">()</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    local</span><span style="color:#D3C6AA"> log</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$1</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">    grep </span><span style="color:#DBBC7F">-v</span><span style="color:#A7C080"> 'GC(1)'</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$log</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ></span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$log</span><span style="color:#A7C080">.tmp"</span></span>
+<span class="line"><span style="color:#A7C080">    mv </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$log</span><span style="color:#A7C080">.tmp"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$log</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># 2026-11-28 real run (#129): neither run collected after startup, so the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># heap numbers were allocation since the startup GC and the harness said</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># REJECT on a +28% that meant nothing. No soak GC must be INCONCLUSIVE.</span></span>
+<span class="line"><span style="color:#D3C6AA">nogc_work</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$TMP</span><span style="color:#A7C080">/sum-nogc"</span></span>
+<span class="line"><span style="color:#A7C080">mkdir</span><span style="color:#DBBC7F"> -p</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_run_env</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">/baseline"</span><span style="color:#D699B6"> 700000</span><span style="color:#D699B6"> 720000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">/compact"</span><span style="color:#D699B6"> 900000</span><span style="color:#D699B6"> 950000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#E67E80">for</span><span style="color:#D3C6AA"> side </span><span style="color:#E67E80">in</span><span style="color:#DBBC7F"> baseline</span><span style="color:#DBBC7F"> compact</span><span style="color:#D3C6AA">; </span><span style="color:#E67E80">do</span></span>
+<span class="line"><span style="color:#A7C080">    drop_soak_gc</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">/</span><span style="color:#D699B6">$side</span><span style="color:#A7C080">/gc.log"</span></span>
+<span class="line"><span style="color:#E67E80">done</span></span>
+<span class="line"><span style="color:#A7C080">expect_verdict</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">"</span><span style="color:#DBBC7F"> INCONCLUSIVE</span></span>
+<span class="line"><span style="color:#A7C080">grep</span><span style="color:#DBBC7F"> -q</span><span style="color:#A7C080"> 'No GC ran during the soak in: baseline compact'</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc_work</span><span style="color:#A7C080">/summary.md"</span><span style="color:#E69875"> ||</span><span style="color:#A7C080"> fail</span><span style="color:#A7C080"> "no-GC summary did not name both runs"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># One run collected and the other did not: still not comparable.</span></span>
+<span class="line"><span style="color:#D3C6AA">nogc1_work</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$TMP</span><span style="color:#A7C080">/sum-nogc-one"</span></span>
+<span class="line"><span style="color:#A7C080">mkdir</span><span style="color:#DBBC7F"> -p</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_run_env</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">/baseline"</span><span style="color:#D699B6"> 900000</span><span style="color:#D699B6"> 950000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">/compact"</span><span style="color:#D699B6"> 700000</span><span style="color:#D699B6"> 720000</span><span style="color:#D699B6"> 8.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 4.00/1.00/8.00'</span></span>
+<span class="line"><span style="color:#A7C080">drop_soak_gc</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">/compact/gc.log"</span></span>
+<span class="line"><span style="color:#A7C080">expect_verdict</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">"</span><span style="color:#DBBC7F"> INCONCLUSIVE</span></span>
+<span class="line"><span style="color:#A7C080">grep</span><span style="color:#DBBC7F"> -q</span><span style="color:#A7C080"> 'No GC ran during the soak in: compact'</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogc1_work</span><span style="color:#A7C080">/summary.md"</span><span style="color:#E69875"> ||</span><span style="color:#A7C080"> fail</span><span style="color:#A7C080"> "no-GC summary did not name the compact run"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Worse TPS is measured evidence and still rejects without soak GC.</span></span>
+<span class="line"><span style="color:#D3C6AA">nogctps_work</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$TMP</span><span style="color:#A7C080">/sum-nogc-tps"</span></span>
+<span class="line"><span style="color:#A7C080">mkdir</span><span style="color:#DBBC7F"> -p</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_run_env</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">/baseline"</span><span style="color:#D699B6"> 900000</span><span style="color:#D699B6"> 950000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">/compact"</span><span style="color:#D699B6"> 700000</span><span style="color:#D699B6"> 720000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '19.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#E67E80">for</span><span style="color:#D3C6AA"> side </span><span style="color:#E67E80">in</span><span style="color:#DBBC7F"> baseline</span><span style="color:#DBBC7F"> compact</span><span style="color:#D3C6AA">; </span><span style="color:#E67E80">do</span></span>
+<span class="line"><span style="color:#A7C080">    drop_soak_gc</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">/</span><span style="color:#D699B6">$side</span><span style="color:#A7C080">/gc.log"</span></span>
+<span class="line"><span style="color:#E67E80">done</span></span>
+<span class="line"><span style="color:#A7C080">expect_verdict</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$nogctps_work</span><span style="color:#A7C080">"</span><span style="color:#DBBC7F"> REJECT</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic"># Missing TPS plus worse heap: the measured regression decides.</span></span>
+<span class="line"><span style="color:#D3C6AA">mixed_work</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$TMP</span><span style="color:#A7C080">/sum-mixed"</span></span>
+<span class="line"><span style="color:#A7C080">mkdir</span><span style="color:#DBBC7F"> -p</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$mixed_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_run_env</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$mixed_work</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$mixed_work</span><span style="color:#A7C080">/baseline"</span><span style="color:#D699B6"> 700000</span><span style="color:#D699B6"> 720000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '*, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#A7C080">write_fixture_run</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$mixed_work</span><span style="color:#A7C080">/compact"</span><span style="color:#D699B6"> 900000</span><span style="color:#D699B6"> 950000</span><span style="color:#D699B6"> 10.000</span><span style="color:#A7C080"> '20.0, *, *'</span><span style="color:#A7C080"> '[00:00:03] [Server thread/INFO]: 1m 5.00/1.00/12.00'</span></span>
+<span class="line"><span style="color:#A7C080">expect_verdict</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$mixed_work</span><span style="color:#A7C080">"</span><span style="color:#DBBC7F"> REJECT</span></span></code></pre>
+<p>No soak GC in both runs is <code>INCONCLUSIVE</code>, and so is one run with no soak GC. No soak GC with a worse TPS is <code>REJECT</code>. Missing TPS on top of a worse heap is <code>REJECT</code> too. Before that last case, the missing TPS would have replaced the heap's <code>REJECT</code>.</p>
+<h2 id="still-to-measure">Still to measure</h2>
+<p>A new measurement still needs a larger world under load. That is still <a href="https://github.com/KevinTCoughlin/minecraft-server/issues/129">minecraft-server#129</a>. The default is unchanged. The flag stays off.</p>
+<p>An idle soak on a 4G heap can finish with no collection. The figure called heap used is allocation since startup. A verdict made of successive assignments lets the last write win. The gates now keep a regression and a missing number apart, and the regression wins.</p>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
