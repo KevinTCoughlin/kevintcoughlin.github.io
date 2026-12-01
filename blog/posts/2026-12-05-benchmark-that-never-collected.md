@@ -1,5 +1,5 @@
 ---
-published: 2026-12-01T16:20:00Z
+published: 2026-12-05T16:00:00Z
 tags:
   - homelab
   - minecraft
