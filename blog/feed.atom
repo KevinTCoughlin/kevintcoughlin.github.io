@@ -4,7 +4,7 @@
   <id>https://kevintcoughlin.com/blog/</id>
   <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/"/>
   <link rel="self" type="application/atom+xml" href="https://kevintcoughlin.com/blog/feed.atom"/>
-  <updated>2026-12-02T17:00:00Z</updated>
+  <updated>2026-12-06T16:00:00Z</updated>
   <author>
     <name>Kevin T. Coughlin</name>
     <uri>https://kevintcoughlin.com/</uri>
@@ -13,8 +13,8 @@
     <title>The bytes were never the cost</title>
     <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/"/>
     <id>https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/</id>
-    <published>2026-12-02T17:00:00Z</published>
-    <updated>2026-12-02T17:00:00Z</updated>
+    <published>2026-12-06T16:00:00Z</published>
+    <updated>2026-12-06T16:00:00Z</updated>
     <category term="android"/>
     <category term="gamedev"/>
     <category term="performance"/>
@@ -22,8 +22,8 @@
     <summary>In Salt Line I tried to speed up the layered overlay by sending palette indices instead of RGBA. The Galaxy A16 profile said the bytes were never the cost.</summary>
     <content type="html">&lt;p&gt;In &lt;a href=&quot;https://github.com/cascadiacollections/saltline&quot;&gt;Salt Line&lt;/a&gt; I tried to speed up the layered overlay by sending palette indices instead of RGBA. The Galaxy A16 profile said the bytes were never the cost.&lt;/p&gt;
 &lt;p&gt;The change that shipped is &lt;a href=&quot;https://github.com/cascadiacollections/saltline/pull/201&quot;&gt;saltline#201&lt;/a&gt; (&lt;a href=&quot;https://github.com/cascadiacollections/saltline/commit/fe771e97dd4ec30163a3ab0079a54488788b5a46&quot;&gt;&lt;code&gt;fe771e97&lt;/code&gt;&lt;/a&gt;). The listings are from the pull request head, &lt;a href=&quot;https://github.com/cascadiacollections/saltline/commit/d284578e8a8f3876f70bef04b358fae444664b31&quot;&gt;&lt;code&gt;d284578&lt;/code&gt;&lt;/a&gt;. &lt;a href=&quot;https://github.com/cascadiacollections/saltline/blob/d284578e8a8f3876f70bef04b358fae444664b31/NOTES.md&quot;&gt;NOTES §11&lt;/a&gt; has the entry.&lt;/p&gt;
-&lt;h2 id=&quot;palette-indices-had-already-worked-in-racer&quot;&gt;Palette indices had already worked in racer&lt;/h2&gt;
-&lt;p&gt;The layered overlay is everything drawn over the sky and the ground. In play it uploaded as RGBA. &lt;a href=&quot;https://github.com/cascadiacollections/saltline/pull/200&quot;&gt;saltline#200&lt;/a&gt; sent one byte a pixel, an index into a 256-colour palette, coloured by a &lt;code&gt;canvas_item&lt;/code&gt; shader. The same idea had just shipped in the racing game as &lt;a href=&quot;https://github.com/cascadiacollections/racer/pull/66&quot;&gt;racer#66&lt;/a&gt;. On that game's Galaxy A16 runs, upload mean went from 0.661 ms to 0.478 ms.&lt;/p&gt;
+&lt;h2 id=&quot;trying-palette-indices-in-200&quot;&gt;Trying palette indices in #200&lt;/h2&gt;
+&lt;p&gt;The layered overlay is everything drawn over the sky and the ground. In play it uploaded as RGBA. &lt;a href=&quot;https://github.com/cascadiacollections/saltline/pull/200&quot;&gt;saltline#200&lt;/a&gt; sent one byte a pixel, an index into a 256-colour palette, coloured by a &lt;code&gt;canvas_item&lt;/code&gt; shader.&lt;/p&gt;
 &lt;p&gt;On Salt Line the strip-pass timer fell, and the thread did not. The A16 timer was 1.338 ms to 1.252 ms, five runs of main and seven of the branch, about 0.1 ms a frame. NOTES §11 says to judge a strip change by whole-thread counters. Four alternating profile runs put the GL thread at 32.4% of a core (32.0–32.9) on main and 32.0% (31.5–32.4) on the branch. The ranges overlap. The whole app was 59.2% (58.7–59.9) against 59.7% (59.5–59.8). That is no measurable saving. It also needed the sprite art cut to 256 colours, a 256 KB lookup table and an extra edge layer. I closed #200 without merging. iOS and the Pixel were not checked.&lt;/p&gt;
 &lt;h2 id=&quot;the-span-covered-the-empty-middle&quot;&gt;The span covered the empty middle&lt;/h2&gt;
 &lt;p&gt;A simpleperf profile of the A16's GL thread, profiling build, first updated phase, put 11% of it in &lt;code&gt;memcmp&lt;/code&gt; and 6% in &lt;code&gt;memset&lt;/code&gt;. &lt;code&gt;memcmp&lt;/code&gt; is the strip comparison against the shadow copy. &lt;code&gt;memset&lt;/code&gt; is the overlay's clear. Both only look inside each row's written columns.&lt;/p&gt;
@@ -134,7 +134,7 @@
 &lt;p&gt;These numbers are the Galaxy A16. #201 does not report another phone.&lt;/p&gt;
 &lt;h2 id=&quot;what-i-would-repeat&quot;&gt;What I would repeat&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Profile before shrinking the bytes.&lt;/strong&gt; Palette indices had just paid off in racer. On Salt Line the GL thread did not move until the clear and the compare stopped walking the gap.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Profile before shrinking the bytes.&lt;/strong&gt; On Salt Line the GL thread did not move until the clear and the compare stopped walking the gap.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;A min/max span is a cheap dirty region, until something sits at both edges.&lt;/strong&gt; A HUD does. The span then includes everything between the edges, and every clear and every compare pays for the middle.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;A coarse tile mask still fits in one &lt;code&gt;u64&lt;/code&gt;.&lt;/strong&gt; Adjacent tiles join back into runs. On that autopilot run the clear and the compare walk 93k pixels a frame. The span they replaced covered 304k, and 63k of those were paint.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Judge the strip pass by the whole thread.&lt;/strong&gt; The #200 timer moved by about 0.1 ms. The thread's share of a core did not.&lt;/li&gt;

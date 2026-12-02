@@ -1,5 +1,5 @@
 ---
-published: 2026-12-02T17:00:00Z
+published: 2026-12-06T16:00:00Z
 tags:
   - android
   - gamedev
@@ -13,9 +13,9 @@ In [Salt Line](https://github.com/cascadiacollections/saltline) I tried to speed
 
 The change that shipped is [saltline#201](https://github.com/cascadiacollections/saltline/pull/201) ([`fe771e97`](https://github.com/cascadiacollections/saltline/commit/fe771e97dd4ec30163a3ab0079a54488788b5a46)). The listings are from the pull request head, [`d284578`](https://github.com/cascadiacollections/saltline/commit/d284578e8a8f3876f70bef04b358fae444664b31). [NOTES §11](https://github.com/cascadiacollections/saltline/blob/d284578e8a8f3876f70bef04b358fae444664b31/NOTES.md) has the entry.
 
-## Palette indices had already worked in racer
+## Trying palette indices in #200
 
-The layered overlay is everything drawn over the sky and the ground. In play it uploaded as RGBA. [saltline#200](https://github.com/cascadiacollections/saltline/pull/200) sent one byte a pixel, an index into a 256-colour palette, coloured by a `canvas_item` shader. The same idea had just shipped in the racing game as [racer#66](https://github.com/cascadiacollections/racer/pull/66). On that game's Galaxy A16 runs, upload mean went from 0.661 ms to 0.478 ms.
+The layered overlay is everything drawn over the sky and the ground. In play it uploaded as RGBA. [saltline#200](https://github.com/cascadiacollections/saltline/pull/200) sent one byte a pixel, an index into a 256-colour palette, coloured by a `canvas_item` shader.
 
 On Salt Line the strip-pass timer fell, and the thread did not. The A16 timer was 1.338 ms to 1.252 ms, five runs of main and seven of the branch, about 0.1 ms a frame. NOTES §11 says to judge a strip change by whole-thread counters. Four alternating profile runs put the GL thread at 32.4% of a core (32.0–32.9) on main and 32.0% (31.5–32.4) on the branch. The ranges overlap. The whole app was 59.2% (58.7–59.9) against 59.7% (59.5–59.8). That is no measurable saving. It also needed the sprite art cut to 256 colours, a 256 KB lookup table and an extra edge layer. I closed #200 without merging. iOS and the Pixel were not checked.
 
@@ -158,7 +158,7 @@ These numbers are the Galaxy A16. #201 does not report another phone.
 
 ## What I would repeat
 
-- **Profile before shrinking the bytes.** Palette indices had just paid off in racer. On Salt Line the GL thread did not move until the clear and the compare stopped walking the gap.
+- **Profile before shrinking the bytes.** On Salt Line the GL thread did not move until the clear and the compare stopped walking the gap.
 - **A min/max span is a cheap dirty region, until something sits at both edges.** A HUD does. The span then includes everything between the edges, and every clear and every compare pays for the middle.
 - **A coarse tile mask still fits in one `u64`.** Adjacent tiles join back into runs. On that autopilot run the clear and the compare walk 93k pixels a frame. The span they replaced covered 304k, and 63k of those were paint.
 - **Judge the strip pass by the whole thread.** The #200 timer moved by about 0.1 ms. The thread's share of a core did not.
