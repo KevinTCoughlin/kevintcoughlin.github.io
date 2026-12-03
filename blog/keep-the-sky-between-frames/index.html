@@ -247,9 +247,9 @@
           <li><a href="/blog/tags/rust/">rust</a></li>
           <li><a href="/blog/tags/tips/">tips</a></li>
         </ul>
-<p>Most of a race frame in <a href="https://github.com/cascadiacollections/racer">Racer</a> was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is <a href="https://github.com/cascadiacollections/racer/pull/71">racer#71</a> (<a href="https://github.com/cascadiacollections/racer/commit/a316daead3c6240349563e928f93b16f5c95df49"><code>a316dae</code></a>).</p>
+<p>Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (<code>a316dae</code>).</p>
 <h2 id="the-picture-behind-the-road">The picture behind the road</h2>
-<p>With the upload already at its floor, <code>render::road</code> was 23% of the Galaxy A16's GL thread, and <code>racer-prof</code> had the raster at about 0.88 ms of a 1.40 ms <code>process</code>. These are steps 1 and 2 of <a href="https://github.com/cascadiacollections/racer/issues/69">#69</a>. I timed the parts on the desktop first (release, <code>sweep_and_hairpin</code>, a 180×390 buffer, 4000 frames):</p>
+<p>With the upload already at its floor, <code>render::road</code> was 23% of the Galaxy A16's GL thread, and <code>racer-prof</code> had the raster at about 0.88 ms of a 1.40 ms <code>process</code>. These are steps 1 and 2 of #69. I timed the parts on the desktop first (release, <code>sweep_and_hairpin</code>, a 180×390 buffer, 4000 frames):</p>
 <table>
 <thead>
 <tr><th>Part of a race frame</th><th align="right">Time</th><th align="right">Share</th></tr>
@@ -325,7 +325,7 @@
 <p>Review found one latent limit. The composed cloud row had been a fixed 512 bytes, and the view is 180 wide. The follow-up removed the width limit:</p>
 <pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">let</span><span style="color:#E69875"> mut</span><span style="color:#D3C6AA"> over </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> [</span><span style="color:#D699B6">0</span><span style="color:#7FBBB3">u8</span><span style="color:#D3C6AA">; </span><span style="color:#D699B6">512</span><span style="color:#D3C6AA">];</span></span>
 <span class="line"><span style="color:#E69875">let</span><span style="color:#D3C6AA"> over </span><span style="color:#E69875">=</span><span style="color:#E69875"> &#x26;mut</span><span style="color:#D3C6AA"> over[</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">wu</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">512</span><span style="color:#D3C6AA">)];</span></span></code></pre>
-<p>The same pass widened the sequence test from 600 frames to 1200, and the test now asserts it meets every look, more than a hundred cloudy frames, and clouds scrolled back. NOTES records <a href="https://github.com/cascadiacollections/racer/issues/70">#70</a>: the swap is at its floor.</p>
+<p>The same pass widened the sequence test from 600 frames to 1200, and the test now asserts it meets every look, more than a hundred cloudy frames, and clouds scrolled back. NOTES records #70: the swap is at its floor.</p>
 <h2 id="same-pixels-then-the-phone">Same pixels, then the phone</h2>
 <p>The golden digests are unchanged: <code>golden_frames</code>, <code>golden_screens</code>, and the golden-run corpus. <code>the_kept_sky_is_the_sky_drawn_afresh</code> holds the kept sky against the old drawing, the one that dithered every row and tested every cloud pixel:</p>
 <pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#A7C080">assert!</span><span style="color:#D3C6AA">(</span></span>

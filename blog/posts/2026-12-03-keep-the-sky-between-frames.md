@@ -9,11 +9,11 @@ tags:
 
 # Keep the sky between frames
 
-Most of a race frame in [Racer](https://github.com/cascadiacollections/racer) was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is [racer#71](https://github.com/cascadiacollections/racer/pull/71) ([`a316dae`](https://github.com/cascadiacollections/racer/commit/a316daead3c6240349563e928f93b16f5c95df49)).
+Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (`a316dae`).
 
 ## The picture behind the road
 
-With the upload already at its floor, `render::road` was 23% of the Galaxy A16's GL thread, and `racer-prof` had the raster at about 0.88 ms of a 1.40 ms `process`. These are steps 1 and 2 of [#69](https://github.com/cascadiacollections/racer/issues/69). I timed the parts on the desktop first (release, `sweep_and_hairpin`, a 180×390 buffer, 4000 frames):
+With the upload already at its floor, `render::road` was 23% of the Galaxy A16's GL thread, and `racer-prof` had the raster at about 0.88 ms of a 1.40 ms `process`. These are steps 1 and 2 of #69. I timed the parts on the desktop first (release, `sweep_and_hairpin`, a 180×390 buffer, 4000 frames):
 
 | Part of a race frame                          |   Time | Share |
 | --------------------------------------------- | -----: | ----: |
@@ -114,7 +114,7 @@ let mut over = [0u8; 512];
 let over = &mut over[..wu.min(512)];
 ```
 
-The same pass widened the sequence test from 600 frames to 1200, and the test now asserts it meets every look, more than a hundred cloudy frames, and clouds scrolled back. NOTES records [#70](https://github.com/cascadiacollections/racer/issues/70): the swap is at its floor.
+The same pass widened the sequence test from 600 frames to 1200, and the test now asserts it meets every look, more than a hundred cloudy frames, and clouds scrolled back. NOTES records #70: the swap is at its floor.
 
 ## Same pixels, then the phone
 
