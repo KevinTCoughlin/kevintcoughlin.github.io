@@ -1,5 +1,5 @@
 ---
-published: 2026-12-03T16:00:00Z
+published: 2026-12-07T16:00:00Z
 tags:
   - rust
   - gamedev
