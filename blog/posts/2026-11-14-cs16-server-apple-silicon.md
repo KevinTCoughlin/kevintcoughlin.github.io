@@ -1,7 +1,7 @@
 ---
 published: 2026-11-14T06:51:09Z
-title: A 32-bit Counter-Strike 1.6 server on Apple silicon, no Rosetta
-description: I run a containerized Counter-Strike 1.6 server on Linux under Podman. I wanted it on a Mac with Apple's container CLI; the plan was linux/amd64 and Rosetta.
+title: Counter-Strike 1.6 server on Apple Silicon Mac
+description: Run a 32-bit Counter-Strike 1.6 server on an Apple Silicon Mac. Rosetta only translates x86_64, so the image uses qemu-i386.
 tags:
   - containers
   - homelab

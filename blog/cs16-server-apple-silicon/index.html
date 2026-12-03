@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="I run a containerized Counter-Strike 1.6 server on Linux under Podman. I wanted it on a Mac with Apple's container CLI; the plan was linux/amd64 and Rosetta." />
+    <meta name="description" content="Run a 32-bit Counter-Strike 1.6 server on an Apple Silicon Mac. Rosetta only translates x86_64, so the image uses qemu-i386." />
     <meta name="author" content="Kevin T. Coughlin" />
     <meta name="theme-color" content="#14211d" />
     <link rel="canonical" href="https://kevintcoughlin.com/blog/cs16-server-apple-silicon/" />
@@ -15,8 +15,8 @@
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="A 32-bit Counter-Strike 1.6 server on Apple silicon, no Rosetta" />
-    <meta property="og:description" content="I run a containerized Counter-Strike 1.6 server on Linux under Podman. I wanted it on a Mac with Apple's container CLI; the plan was linux/amd64 and Rosetta." />
+    <meta property="og:title" content="Counter-Strike 1.6 server on Apple Silicon Mac — Kevin Coughlin" />
+    <meta property="og:description" content="Run a 32-bit Counter-Strike 1.6 server on an Apple Silicon Mac. Rosetta only translates x86_64, so the image uses qemu-i386." />
     <meta property="og:url" content="https://kevintcoughlin.com/blog/cs16-server-apple-silicon/" />
     <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -33,11 +33,11 @@
     <meta property="article:tag" content="macos" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@kevintcoughlin" />
-    <meta name="twitter:title" content="A 32-bit Counter-Strike 1.6 server on Apple silicon, no Rosetta" />
-    <meta name="twitter:description" content="I run a containerized Counter-Strike 1.6 server on Linux under Podman. I wanted it on a Mac with Apple's container CLI; the plan was linux/amd64 and Rosetta." />
+    <meta name="twitter:title" content="Counter-Strike 1.6 server on Apple Silicon Mac — Kevin Coughlin" />
+    <meta name="twitter:description" content="Run a 32-bit Counter-Strike 1.6 server on an Apple Silicon Mac. Rosetta only translates x86_64, so the image uses qemu-i386." />
     <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
-    <title>A 32-bit Counter-Strike 1.6 server on Apple silicon, no Rosetta</title>
+    <title>Counter-Strike 1.6 server on Apple Silicon Mac — Kevin Coughlin</title>
     <style>
       :root {
         color-scheme: dark;
@@ -216,7 +216,7 @@
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": "Running a 32-bit Counter-Strike 1.6 server on Apple silicon (without Rosetta)",
-        "description": "I run a containerized Counter-Strike 1.6 server on Linux under Podman. I wanted it on a Mac with Apple's container CLI; the plan was linux/amd64 and Rosetta.",
+        "description": "Run a 32-bit Counter-Strike 1.6 server on an Apple Silicon Mac. Rosetta only translates x86_64, so the image uses qemu-i386.",
         "image": "https://kevintcoughlin.com/og-image.png",
         "datePublished": "2026-11-14T06:51:09Z",
         "dateModified": "2026-11-14T06:51:09Z",

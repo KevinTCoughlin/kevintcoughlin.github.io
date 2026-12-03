@@ -1,5 +1,7 @@
 ---
 published: 2026-11-28T16:00:00Z
+title: NetherNet HTTP 404 means Minecraft Bedrock is up
+description: Geyser on NetherNet answers HTTP 404 on TCP 19132, and that 404 means Bedrock is up. A RakNet ping on UDP 19132 never comes back.
 tags:
   - github-actions
   - minecraft
