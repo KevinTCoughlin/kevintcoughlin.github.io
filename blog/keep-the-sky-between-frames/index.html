@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (a316dae)." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/keep-the-sky-between-frames/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Keep the sky between frames — Kevin Coughlin" />
+    <meta property="og:description" content="Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (a316dae)." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/keep-the-sky-between-frames/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-03T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-03T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="gamedev" />
+    <meta property="article:tag" content="performance" />
+    <meta property="article:tag" content="rust" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="Keep the sky between frames — Kevin Coughlin" />
+    <meta name="twitter:description" content="Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (a316dae)." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>Keep the sky between frames — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Keep the sky between frames",
+        "description": "Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (a316dae).",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-03T16:00:00Z",
+        "dateModified": "2026-12-03T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/keep-the-sky-between-frames/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/keep-the-sky-between-frames/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>Keep the sky between frames</h1>
+        <time datetime="2026-12-03T16:00:00Z">December 3, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/gamedev/">gamedev</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+          <li><a href="/blog/tags/rust/">rust</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>Most of a race frame in <a href="https://github.com/cascadiacollections/racer">Racer</a> was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is <a href="https://github.com/cascadiacollections/racer/pull/71">racer#71</a> (<a href="https://github.com/cascadiacollections/racer/commit/a316daead3c6240349563e928f93b16f5c95df49"><code>a316dae</code></a>).</p>
+<h2 id="the-picture-behind-the-road">The picture behind the road</h2>
+<p>With the upload already at its floor, <code>render::road</code> was 23% of the Galaxy A16's GL thread, and <code>racer-prof</code> had the raster at about 0.88 ms of a 1.40 ms <code>process</code>. These are steps 1 and 2 of <a href="https://github.com/cascadiacollections/racer/issues/69">#69</a>. I timed the parts on the desktop first (release, <code>sweep_and_hairpin</code>, a 180×390 buffer, 4000 frames):</p>
+<table>
+<thead>
+<tr><th>Part of a race frame</th><th align="right">Time</th><th align="right">Share</th></tr>
+</thead>
+<tbody>
+<tr><td>Sky gradient + clouds</td><td align="right">92 µs</td><td align="right">57%</td></tr>
+<tr><td>Horizon backdrop (<code>scenery::backdrop</code>)</td><td align="right">31 µs</td><td align="right">19%</td></tr>
+<tr><td>HUD + touch pad</td><td align="right">34 µs</td><td align="right">21%</td></tr>
+<tr><td>Road rows (grass, kerbs, tarmac, lane dashes)</td><td align="right">8 µs</td><td align="right">5%</td></tr>
+<tr><td><code>RoadView::build</code></td><td align="right">5 µs</td><td align="right">3%</td></tr>
+<tr><td>Whole frame</td><td align="right">162 µs</td><td align="right"></td></tr>
+</tbody>
+</table>
+<p>The phone will differ in absolute terms, not much in shares. The split is the point. The sky's dithered gradient and the clouds were over half, the horizon's backdrop most of the rest, and the road's own rows about a twentieth. The clouds are the worst of it: <code>cloud_at</code> ran for every pixel of every cloud row, every frame. A probe of 240 racing frames found the sky's rows unchanged on a straight.</p>
+<h2 id="cache-it-on-the-look-and-bgshift">Cache it on the look and <code>bg_shift</code></h2>
+<p>The gradient, the clouds and the still backdrop depend on the look, the horizon, the view's size and <code>bg_shift</code>. <code>bg_shift</code> stands still on a straight. <code>render::Sky</code> keeps two layers. The gradient and the clouds, one period wide, are drawn once for a horizon, a width, a view height and whether that look has clouds. The rows are composed again, with the backdrop over them, only when the look or <code>bg_shift</code> changes.</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">let</span><span style="color:#D3C6AA"> clouds </span><span style="color:#E69875">=</span><span style="color:#83C092"> scenery</span><span style="color:#E69875">::</span><span style="color:#A7C080">has_clouds</span><span style="color:#D3C6AA">(look);</span></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">key </span><span style="color:#E69875">!=</span><span style="color:#7FBBB3"> Some</span><span style="color:#D3C6AA">((horizon, w, v</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">h, clouds)) {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // ...</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">key </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> Some</span><span style="color:#D3C6AA">((horizon, w, v</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">h, clouds));</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">composed </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"><span style="color:#E67E80">if</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">composed </span><span style="color:#E69875">!=</span><span style="color:#7FBBB3"> Some</span><span style="color:#D3C6AA">((look, bg_shift)) {</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> scroll </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> bg_shift</span><span style="color:#E69875">.</span><span style="color:#A7C080">div_euclid</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">3</span><span style="color:#D3C6AA">)</span><span style="color:#E69875">.</span><span style="color:#A7C080">rem_euclid</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">CLOUD_PERIOD</span><span style="color:#D3C6AA">) </span><span style="color:#E67E80">as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // ...</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#E69875"> mut</span><span style="color:#D3C6AA"> open </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> v</span><span style="color:#E69875">.</span><span style="color:#A7C080">clone</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#D3C6AA">    open</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">rows</span><span style="color:#E69875">.</span><span style="color:#A7C080">iter_mut</span><span style="color:#D3C6AA">()</span><span style="color:#E69875">.</span><span style="color:#A7C080">for_each</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">|</span><span style="color:#D3C6AA">r</span><span style="color:#E69875">|</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA">r</span><span style="color:#E69875"> =</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#83C092">    scenery</span><span style="color:#E69875">::</span><span style="color:#A7C080">backdrop_still</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">&#x26;mut</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#A7C080">sky</span><span style="color:#D3C6AA">,</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">open,</span><span style="color:#D3C6AA"> bg_shift,</span><span style="color:#D3C6AA"> look);</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">composed </span><span style="color:#E69875">=</span><span style="color:#7FBBB3"> Some</span><span style="color:#D3C6AA">((look, bg_shift));</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>Clouds scroll at a third of the background. A cloudy row is the gradient with the cloud ink laid over it:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">over</span><span style="color:#E69875">.</span><span style="color:#A7C080">clear</span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">over</span><span style="color:#E69875">.</span><span style="color:#A7C080">extend</span><span style="color:#D3C6AA">((</span><span style="color:#D699B6">0</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">wu)</span><span style="color:#E69875">.</span><span style="color:#A7C080">map</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">|</span><span style="color:#D3C6AA">x</span><span style="color:#E69875">|</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> k</span><span style="color:#E69875"> =</span><span style="color:#D3C6AA"> cloud[(x</span><span style="color:#E69875"> +</span><span style="color:#D3C6AA"> scroll) </span><span style="color:#E69875">%</span><span style="color:#D3C6AA"> period];</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> k </span><span style="color:#E69875">==</span><span style="color:#D3C6AA"> NO_CLOUD {</span></span>
+<span class="line"><span style="color:#D3C6AA">        row[x]</span></span>
+<span class="line"><span style="color:#D3C6AA">    } </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">        k</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}));</span></span>
+<span class="line"><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">sky</span><span style="color:#E69875">.</span><span style="color:#A7C080">copy_row</span><span style="color:#D3C6AA">(y</span><span style="color:#E67E80"> as</span><span style="color:#7FBBB3"> i32</span><span style="color:#D3C6AA">,</span><span style="color:#E69875"> &#x26;</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">over</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<p>The backdrop is drawn as if every row above the horizon were sky. It paints sky rows only and never reads the canvas, so a row a rising road hides is simply not copied. Each frame copies the rows the road leaves showing. The road's own rows are still drawn:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#D3C6AA">SKY</span><span style="color:#E69875">.</span><span style="color:#A7C080">with_borrow_mut</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">|</span><span style="color:#D3C6AA">sky</span><span style="color:#E69875">|</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> sky</span><span style="color:#E69875"> =</span><span style="color:#D3C6AA"> sky</span><span style="color:#E69875">.</span><span style="color:#A7C080">keep</span><span style="color:#D3C6AA">(v,</span><span style="color:#D3C6AA"> look,</span><span style="color:#D3C6AA"> bg_shift);</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> wu</span><span style="color:#E69875"> =</span><span style="color:#D3C6AA"> w</span><span style="color:#E69875">.</span><span style="color:#A7C080">max</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">)</span><span style="color:#E67E80"> as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#E67E80">    for</span><span style="color:#D3C6AA"> y</span><span style="color:#E67E80"> in</span><span style="color:#D699B6"> 0</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">v</span><span style="color:#E69875">.</span><span style="color:#A7C080">h </span><span style="color:#D3C6AA">{</span></span>
+<span class="line"><span style="color:#E67E80">        match</span><span style="color:#D3C6AA"> v</span><span style="color:#E69875">.</span><span style="color:#A7C080">rows</span><span style="color:#D3C6AA">[y</span><span style="color:#E67E80"> as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">]</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#7FBBB3">            Some</span><span style="color:#D3C6AA">(r) </span><span style="color:#E69875">=></span><span style="color:#A7C080"> road_row</span><span style="color:#D3C6AA">(c,</span><span style="color:#D3C6AA"> y,</span><span style="color:#D3C6AA"> w,</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">r,</span><span style="color:#D3C6AA"> track,</span><span style="color:#D3C6AA"> gates),</span></span>
+<span class="line"><span style="color:#7FBBB3">            None</span><span style="color:#E67E80"> if</span><span style="color:#D3C6AA"> y </span><span style="color:#E69875">>=</span><span style="color:#D3C6AA"> v</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">horizon </span><span style="color:#E69875">=></span><span style="color:#D3C6AA"> c</span><span style="color:#E69875">.</span><span style="color:#A7C080">span</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> w,</span><span style="color:#D3C6AA"> y,</span><span style="color:#A7C080"> GRASS_DK</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">            None</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> c</span><span style="color:#E69875">.</span><span style="color:#A7C080">copy_row</span><span style="color:#D3C6AA">(y,</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">sky[y</span><span style="color:#E67E80"> as</span><span style="color:#7FBBB3"> usize</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA"> wu</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">][</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">wu]),</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">});</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// What moves by itself in the backdrop; the rest came with the sky.</span></span>
+<span class="line"><span style="color:#83C092">scenery</span><span style="color:#E69875">::</span><span style="color:#A7C080">backdrop_moving</span><span style="color:#D3C6AA">(c,</span><span style="color:#D3C6AA"> v,</span><span style="color:#D3C6AA"> bg_shift,</span><span style="color:#D3C6AA"> look,</span><span style="color:#D3C6AA"> anim);</span></span></code></pre>
+<p><code>copy_row</code> is a slice copy into the canvas:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">pub</span><span style="color:#E67E80"> fn</span><span style="color:#A7C080"> copy_row</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">&#x26;mut</span><span style="color:#D699B6"> self</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> y</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> i32</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> indices</span><span style="color:#E69875">:</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">[</span><span style="color:#7FBBB3">u8</span><span style="color:#D3C6AA">])</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> y </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> ||</span><span style="color:#D3C6AA"> y </span><span style="color:#E69875">>=</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">h {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> n </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> indices</span><span style="color:#E69875">.</span><span style="color:#A7C080">len</span><span style="color:#D3C6AA">()</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">self</span><span style="color:#E69875">.</span><span style="color:#A7C080">w </span><span style="color:#E67E80">as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> row </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> (y </span><span style="color:#E69875">*</span><span style="color:#D699B6"> self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">w) </span><span style="color:#E67E80">as</span><span style="color:#7FBBB3"> usize</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D699B6">    self</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">px[row</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">row </span><span style="color:#E69875">+</span><span style="color:#D3C6AA"> n]</span><span style="color:#E69875">.</span><span style="color:#A7C080">copy_from_slice</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">&#x26;</span><span style="color:#D3C6AA">indices[</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">n]);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>A twin's bats still flap every frame. They are the part of the backdrop that moves by itself:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">pub</span><span style="color:#E67E80"> fn</span><span style="color:#A7C080"> backdrop_moving</span><span style="color:#D3C6AA">(c</span><span style="color:#E69875">:</span><span style="color:#E69875"> &#x26;mut</span><span style="color:#7FBBB3"> Canvas</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> v</span><span style="color:#E69875">:</span><span style="color:#E69875"> &#x26;</span><span style="color:#7FBBB3">RoadView</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> bg_shift</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> i32</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> b</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> Look</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> anim</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> u32</span><span style="color:#D3C6AA">)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> b</span><span style="color:#E69875">.</span><span style="color:#A7C080">spooky</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#A7C080">        bats</span><span style="color:#D3C6AA">(c,</span><span style="color:#D3C6AA"> v,</span><span style="color:#D3C6AA"> bg_shift,</span><span style="color:#D3C6AA"> anim);</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The cache is thread-local. Frames are drawn on one thread, and a test's thread keeps its own. It holds the gradient, a cloud strip and the composed sky, about 100 KB at the phone's size. On a bend, <code>bg_shift</code> moves every frame, so the sky is recomposed each frame: the work that was always done, now on the road-hidden rows too, plus a clone of the view and a copy.</p>
+<h2 id="the-review-took-off-a-512-byte-cap">The review took off a 512-byte cap</h2>
+<p>Review found one latent limit. The composed cloud row had been a fixed 512 bytes, and the view is 180 wide. The follow-up removed the width limit:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">let</span><span style="color:#E69875"> mut</span><span style="color:#D3C6AA"> over </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> [</span><span style="color:#D699B6">0</span><span style="color:#7FBBB3">u8</span><span style="color:#D3C6AA">; </span><span style="color:#D699B6">512</span><span style="color:#D3C6AA">];</span></span>
+<span class="line"><span style="color:#E69875">let</span><span style="color:#D3C6AA"> over </span><span style="color:#E69875">=</span><span style="color:#E69875"> &#x26;mut</span><span style="color:#D3C6AA"> over[</span><span style="color:#E69875">..</span><span style="color:#D3C6AA">wu</span><span style="color:#E69875">.</span><span style="color:#A7C080">min</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">512</span><span style="color:#D3C6AA">)];</span></span></code></pre>
+<p>The same pass widened the sequence test from 600 frames to 1200, and the test now asserts it meets every look, more than a hundred cloudy frames, and clouds scrolled back. NOTES records <a href="https://github.com/cascadiacollections/racer/issues/70">#70</a>: the swap is at its floor.</p>
+<h2 id="same-pixels-then-the-phone">Same pixels, then the phone</h2>
+<p>The golden digests are unchanged: <code>golden_frames</code>, <code>golden_screens</code>, and the golden-run corpus. <code>the_kept_sky_is_the_sky_drawn_afresh</code> holds the kept sky against the old drawing, the one that dithered every row and tested every cloud pixel:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#A7C080">assert!</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#D3C6AA">    kept</span><span style="color:#E69875">.</span><span style="color:#A7C080">indices</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">==</span><span style="color:#D3C6AA"> afresh</span><span style="color:#E69875">.</span><span style="color:#A7C080">indices</span><span style="color:#D3C6AA">(),</span></span>
+<span class="line"><span style="color:#D3C6AA">    "</span><span style="color:#DBBC7F">frame </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">i</span><span style="color:#D3C6AA">}</span><span style="color:#DBBC7F">: </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">:?</span><span style="color:#D3C6AA">}</span><span style="color:#DBBC7F"> at height </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">h</span><span style="color:#D3C6AA">}</span><span style="color:#DBBC7F">, shift </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">shift</span><span style="color:#D3C6AA">}"</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">    s</span><span style="color:#E69875">.</span><span style="color:#A7C080">look</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">);</span></span></code></pre>
+<p>The scroll creeps, jumps and wraps both ways, the look and the view's height change, and the road rises over the horizon. Leaving the look out of the cache key fails the test within 60 frames. 150 Movie Maker frames of <code>--racer-bench</code> on the desktop are identical to main's.</p>
+<p>On the Galaxy A16 I measured profiling release builds as <code>…racer.profile</code>, with <code>--racer-profile-seed=7</code>: 4 interleaved 80 s runs a build, racing windows only, no range overlapping.</p>
+<table>
+<thead>
+<tr><th></th><th>Before</th><th>After</th></tr>
+</thead>
+<tbody>
+<tr><td>Raster</td><td>0.870 ms (0.84–0.89)</td><td>0.278 ms (0.27–0.28)</td></tr>
+<tr><td><code>process</code></td><td>1.370 ms (1.32–1.41)</td><td>0.783 ms (0.76–0.79)</td></tr>
+<tr><td><code>process</code> p95</td><td>1.550 ms</td><td>0.974 ms</td></tr>
+<tr><td>App CPU</td><td>62.1% of a core</td><td>57.1%</td></tr>
+<tr><td>Upload</td><td>0.404 ms</td><td>0.406 ms</td></tr>
+</tbody>
+</table>
+<p>The sky and clouds alone, before the backdrop was kept too, measured 0.884 → 0.300 ms raster and 1.390 → 0.807 ms <code>process</code> in their own run. The backdrop adds little on PUMPKIN PATCH, the profiling seed's track, and more in busier looks.</p>
+<p>Desktop <code>raster_bench</code>, per frame: Meadow 158 → 16–24 µs, Coast 122 → 14, Alpine 133 → 17, Desert 36 → 12, Night 48 → 14, and the five twins 40–49 → 13–15.</p>
+<h2 id="what-i-left">What I left</h2>
+<p>Keeping the pad and the HUD's fixed parts was the next step. Once the sky was kept they timed at 1.3 and 1.0 µs of a 21 µs frame, and the first table above had overstated them. I left them.</p>
+<p>With the raster small, <code>eglSwapBuffers</code> is 18% of the GL thread while racing, and about three quarters of that is <code>Surface::queueBuffer</code>: Android queueing the frame, a fixed cost for each frame presented. Still screens are already capped at <code>frame::IDLE_FPS</code>, and a swap with nothing behind it costs about 7M cycles a second there, well under 1% of a core.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>Separate the frame from the game state.</strong> The sky, the clouds and the still backdrop do not read the car. The road does, so those rows stay per frame. A twin's bats read the clock, so they stay per frame too.</li>
+<li><strong>Key the cache on what the pixels read.</strong> The gradient's key is the horizon, the width, the view height and whether the look has clouds. The composed sky's key is the look and <code>bg_shift</code>.</li>
+<li><strong>Copy the rows that show.</strong> Draw the backdrop as if the road were not there, and copy only the rows the road leaves open.</li>
+<li><strong>Diff against the old drawing.</strong> Golden digests, plus a sequence test that runs the kept sky and the pixel-by-pixel path on the same frames. Take the look out of the key once and confirm the test fails.</li>
+<li><strong>Measure on a low-end phone, interleaved.</strong> Four 80 s runs a build on a Galaxy A16, ranges not overlapping, mean and p95. Desktop <code>raster_bench</code> is the first read.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
