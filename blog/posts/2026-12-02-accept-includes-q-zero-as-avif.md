@@ -1,5 +1,7 @@
 ---
 published: 2026-12-02T16:00:00Z
+title: HTTP Accept image/avif;q=0 is not AVIF
+description: A substring check for image/avif treats Accept q=0 as a request. Parse quality values so a client that refuses AVIF gets JPEG.
 tags:
   - web
   - http
