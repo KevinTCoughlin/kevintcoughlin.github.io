@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Godot's Perfetto template records the engine. A GDExtension adds the game's own slices, instants and counters from GDScript on a stock Android or Linux export." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/game-side-perfetto-traces/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Game-side Perfetto traces from GDScript — Kevin Coughlin" />
+    <meta property="og:description" content="Godot's Perfetto template records the engine. A GDExtension adds the game's own slices, instants and counters from GDScript on a stock Android or Linux export." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/game-side-perfetto-traces/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-08T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-08T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="android" />
+    <meta property="article:tag" content="gamedev" />
+    <meta property="article:tag" content="performance" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="Game-side Perfetto traces from GDScript — Kevin Coughlin" />
+    <meta name="twitter:description" content="Godot's Perfetto template records the engine. A GDExtension adds the game's own slices, instants and counters from GDScript on a stock Android or Linux export." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>Game-side Perfetto traces from GDScript — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Game-side Perfetto traces from GDScript",
+        "description": "Godot's Perfetto template records the engine. A GDExtension adds the game's own slices, instants and counters from GDScript on a stock Android or Linux export.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-08T16:00:00Z",
+        "dateModified": "2026-12-08T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>Game-side Perfetto traces from GDScript</h1>
+        <time datetime="2026-12-08T16:00:00Z">December 8, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/android/">android</a></li>
+          <li><a href="/blog/tags/gamedev/">gamedev</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p><a href="https://github.com/KevinTCoughlin/godot-perfetto">godot-perfetto</a> is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is <a href="https://github.com/KevinTCoughlin/godot-perfetto/commit/35bf3ba72b498e437b7a09b9f7321f78934c2665"><code>35bf3ba</code></a>. There are no release binaries yet: you build the library yourself.</p>
+<h2 id="the-engine-records-the-engine">The engine records the engine</h2>
+<p>Godot can be <a href="https://docs.godotengine.org/en/stable/engine_details/development/profiling/perfetto.html">built with Perfetto</a>. From 4.7, Perfetto export templates are published with each stable release. Those record the engine's own <code>godot</code> category and, in a slower <code>godot_scripting</code> category, script execution. They need that template, they are documented for Android, and a script cannot add its own named slice, argument or counter.</p>
+<p>I exported the demo on Godot's own Perfetto template (4.7.2, debug) and recorded it on a Pixel 10. The trace held the engine's <code>godot</code> slices, 9,686 in six seconds, and the game's. With <code>godot_scripting</code> enabled as well, it held 573,597 script-call slices. Those are the engine, and every script call.</p>
+<p>This addon marks the events the game chooses. A system trace on Android puts them on the game's thread beside the scheduler, CPU frequency and the frame timeline, so a slow slice and what the phone was doing are on one screen at <a href="https://ui.perfetto.dev">ui.perfetto.dev</a>. On a Perfetto template the two combine: <code>configs/android.pbtxt</code> enables <code>game</code> and <code>godot</code>.</p>
+<h2 id="a-few-lines-of-gdscript">A few lines of GDScript</h2>
+<p>The extension registers an engine singleton, <code>PerfettoTrace</code>. There is no plugin to enable and no autoload.</p>
+<pre><code class="language-gdscript">PerfettoTrace.begin(&quot;spawn_wave&quot;, {&quot;enemies&quot;: 40})
+spawn_wave()
+PerfettoTrace.end()
+
+PerfettoTrace.counter(&quot;enemies&quot;, enemies.size())
+PerfettoTrace.instant(&quot;checkpoint&quot;, {&quot;gate&quot;: 3})
+
+
+func plan_route() -&gt; void:
+    var _scope = PerfettoTrace.scope(&quot;plan_route&quot;)  # ends when the function returns
+    ...
+</code></pre>
+<p><a href="https://github.com/KevinTCoughlin/godot-perfetto/pull/1">godot-perfetto#1</a> (<a href="https://github.com/KevinTCoughlin/godot-perfetto/commit/3310bd3d627aff58839145682073173cbcefa318"><code>3310bd3</code></a>) makes <code>scope()</code> return a <code>PerfettoScope</code> that ends the slice when the local is released, early returns included. While no session is recording it returns null and allocates nothing:</p>
+<pre tabindex="0"><code class="language-cpp"><span class="line"><span style="color:#7FBBB3">Ref</span><span style="color:#E69875">&#x3C;</span><span style="color:#7FBBB3">PerfettoScope</span><span style="color:#E69875">></span><span style="color:#83C092"> PerfettoTrace</span><span style="color:#D3C6AA">::</span><span style="color:#A7C080">scope</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">const</span><span style="color:#7FBBB3"> String</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">p_name,</span><span style="color:#E69875"> const</span><span style="color:#7FBBB3"> Dictionary</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">p_args)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (</span><span style="color:#E69875">!</span><span style="color:#A7C080">TRACE_EVENT_CATEGORY_ENABLED</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"game"</span><span style="color:#D3C6AA">)) {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#A7C080"> Ref</span><span style="color:#E69875">&#x3C;</span><span style="color:#7FBBB3">PerfettoScope</span><span style="color:#E69875">></span><span style="color:#D3C6AA">();</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#A7C080">    GP_BEGIN</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"game"</span><span style="color:#D3C6AA">, p_name, p_args);</span></span>
+<span class="line"><span style="color:#7FBBB3">    PerfettoScope</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA">opened </span><span style="color:#E69875">=</span><span style="color:#A7C080"> memnew</span><span style="color:#D3C6AA">(PerfettoScope);</span></span>
+<span class="line"><span style="color:#D3C6AA">    opened</span><span style="color:#E69875">-></span><span style="color:#D3C6AA">open </span><span style="color:#E69875">=</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#A7C080"> Ref</span><span style="color:#E69875">&#x3C;</span><span style="color:#7FBBB3">PerfettoScope</span><span style="color:#E69875">></span><span style="color:#D3C6AA">(opened);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The same change adds <code>begin_on()</code>, <code>end_on()</code> and <code>instant_on()</code>, a slice on a named track instead of the calling thread: a level load, a request, a match. <code>PerfettoMonitors</code> samples Godot's performance monitors into <code>godot.*</code> counter tracks while a session is recording.</p>
+<p><code>PerfettoTrace.category(name)</code> returns a <code>PerfettoCategory</code> with the same methods, in a category a session can record or leave out. That is <a href="https://github.com/KevinTCoughlin/godot-perfetto/pull/2">godot-perfetto#2</a> (<a href="https://github.com/KevinTCoughlin/godot-perfetto/commit/952b57b967a67f35acac6093dafeafdd4ae6fadb"><code>952b57b</code></a>). A recording still running when the game quits is written then.</p>
+<p>Windows, macOS, iOS and the web have no library, and a script that names <code>PerfettoTrace</code> does not compile there. <a href="https://github.com/KevinTCoughlin/godot-perfetto/pull/3">godot-perfetto#3</a> (<a href="https://github.com/KevinTCoughlin/godot-perfetto/commit/10d7829a4e4dd208d3d035237380700c6c0df3fd"><code>10d7829</code></a>) adds an autoload, <code>Trace</code>, with the same methods. They call the library where it loaded and do nothing where it did not. That costs one more GDScript call per event.</p>
+<h2 id="what-an-event-costs">What an event costs</h2>
+<p>Measured from GDScript calling the singleton on Godot 4.7.2, in nanoseconds per <code>begin()</code> + <code>end()</code> pair unless the row says otherwise. Desktop is a Ryzen AI 7 PRO 350 (<code>tests/bench.gd</code>, the range of three runs). The phone is a Pixel 10 (the demo's BENCH button, two runs that agreed within 3%).</p>
+<table>
+<thead>
+<tr><th></th><th align="right">Desktop</th><th align="right">Pixel 10</th></tr>
+</thead>
+<tbody>
+<tr><td>No session recording</td><td align="right">200 to 400</td><td align="right">320</td></tr>
+<tr><td>No session, as one <code>scope()</code></td><td align="right">150 to 350</td><td align="right">190</td></tr>
+<tr><td>Recording</td><td align="right">400 to 850</td><td align="right">710</td></tr>
+<tr><td>Recording, with two arguments</td><td align="right">900 to 1650</td><td align="right">2050</td></tr>
+<tr><td>Recording, as one <code>scope()</code></td><td align="right">750 to 1100</td><td align="right">1360</td></tr>
+<tr><td>Recording, <code>begin_on()</code> + <code>end_on()</code></td><td align="right">600 to 900</td><td align="right">1280</td></tr>
+<tr><td>Recording, in a named category</td><td align="right">450 to 700</td><td align="right">780</td></tr>
+</tbody>
+</table>
+<p>Most of the no-session cost is the GDScript calls themselves. Tens or hundreds of slices a frame are fine; one per entity in a loop of thousands is not.</p>
+<h2 id="clang-rejects-the-reference">Clang rejects the reference</h2>
+<p>The SDK's event macros tell a string literal from a <code>DynamicCategory</code> by evaluating the category argument in a constant expression. clang (the NDK) accepts neither a reference nor a member there, so <code>PerfettoCategory</code> hands the macro a copy. From <code>src/perfetto_trace.cpp</code>:</p>
+<pre tabindex="0"><code class="language-cpp"><span class="line"><span style="color:#859289;font-style:italic">// Each method hands the SDK's macros a copy of the category. They evaluate</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// their argument in a constant expression to tell a literal from a</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// DynamicCategory, and clang accepts neither a reference nor a member there.</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7FBBB3">void</span><span style="color:#83C092"> PerfettoCategory</span><span style="color:#D3C6AA">::</span><span style="color:#A7C080">begin</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">const</span><span style="color:#7FBBB3"> String</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">p_name,</span><span style="color:#E69875"> const</span><span style="color:#7FBBB3"> Dictionary</span><span style="color:#E69875"> &#x26;</span><span style="color:#D3C6AA">p_args)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (</span><span style="color:#E69875">!</span><span style="color:#A7C080">is_enabled</span><span style="color:#D3C6AA">()) {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#E69875">    const</span><span style="color:#83C092"> perfetto</span><span style="color:#D3C6AA">::</span><span style="color:#7FBBB3">DynamicCategory</span><span style="color:#D3C6AA"> named </span><span style="color:#E69875">=</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA">category;</span></span>
+<span class="line"><span style="color:#A7C080">    GP_BEGIN</span><span style="color:#D3C6AA">(named, p_name, p_args);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>A named category's events cost about what <code>game</code>'s do. On the Pixel 10 that row is 780 ns, against 710 ns for <code>game</code>.</p>
+<h2 id="godot-matched-the-slow-category"><code>godot_*</code> matched the slow category</h2>
+<p><code>configs/android.pbtxt</code> enabled <code>godot_*</code> so a Perfetto template's engine events would share the system trace. The pattern matched only <code>godot_scripting</code>, the slow one, and missed <code>godot</code>. I found it by exporting the demo on Godot's Perfetto template and recording on a Pixel 10. <a href="https://github.com/KevinTCoughlin/godot-perfetto/pull/3">#3</a> enables the category the pattern skipped, and leaves <code>godot_scripting</code> for a hunt through one function:</p>
+<pre><code>      # On a Perfetto engine template, the engine's own events. Its
+      # &quot;godot_scripting&quot; category traces every script call and is slow:
+      # add it only to hunt one function.
+      enabled_categories: &quot;godot&quot;
+</code></pre>
+<p>The 9,686 slices are <code>godot</code>. The 573,597 are <code>godot_scripting</code>.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>Name the slice.</strong> The engine's <code>godot</code> category on that Pixel 10 recording was 9,686 slices in six seconds, and <code>godot_scripting</code> was 573,597 script calls. A slice the game names, such as <code>spawn_wave</code>, is the one that sits on the game thread beside the scheduler.</li>
+<li><strong>Tens or hundreds of slices a frame.</strong> On the Pixel 10 a recorded <code>begin()</code> + <code>end()</code> was 710 ns, 2050 ns with two arguments, and 320 ns with no session. A loop of thousands is a different budget.</li>
+<li><strong>Enable the category by the name it has.</strong> <code>godot_*</code> matched <code>godot_scripting</code> and missed <code>godot</code>.</li>
+<li><strong>Copy a <code>DynamicCategory</code> into a local before the macro.</strong> clang (the NDK) rejects a reference in the constant expression the Perfetto SDK macros evaluate.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
