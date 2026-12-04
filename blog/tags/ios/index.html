@@ -222,6 +222,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "Tests that passed on Task.yield() luck",
+            "url": "https://kevintcoughlin.com/blog/swift-tests-yield-luck/",
+            "datePublished": "2026-12-03T16:00:00Z",
+            "dateModified": "2026-12-03T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "Listen Now crashed when two recents shared an id",
             "url": "https://kevintcoughlin.com/blog/uniquekeyswithvalues-traps-on-duplicates/",
             "datePublished": "2026-11-29T16:00:00Z",
@@ -237,17 +244,23 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 2,
+          "numberOfItems": 3,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "Tests that passed on Task.yield() luck",
+              "url": "https://kevintcoughlin.com/blog/swift-tests-yield-luck/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "Listen Now crashed when two recents shared an id",
               "url": "https://kevintcoughlin.com/blog/uniquekeyswithvalues-traps-on-duplicates/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "Why my radio app dipped to 1/14 volume on every network blip",
               "url": "https://kevintcoughlin.com/blog/shoutkit-underrun-volume-dip/"
             }
@@ -263,8 +276,18 @@
     </header>
     <main class="shell">
       <h1>ios</h1>
-      <p class="meta">2 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">3 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-03T16:00:00Z">December 3, 2026</time>
+          <h2><a href="/blog/swift-tests-yield-luck/">Tests that passed on Task.yield() luck</a></h2>
+          <p>In ShoutKit, async tests that depended on task order were passing on scheduling luck. A drain of 50 bare Task.yield()s, and negative checks such as pause during loading cancels pending start, passed without testing anything when the endpoint hop was slow. shoutkit#295 (b0511be) runs them inside swift-concurrency-extras' withMainSerialExecutor, where the main actor's jobs and the global executor's share one FIFO queue.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/ios/" aria-current="page">ios</a></li>
+            <li><a href="/blog/tags/swift/">swift</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-11-29T16:00:00Z">November 29, 2026</time>
           <h2><a href="/blog/uniquekeyswithvalues-traps-on-duplicates/">Listen Now crashed when two recents shared an id</a></h2>

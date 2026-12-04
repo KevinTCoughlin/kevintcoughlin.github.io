@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ShoutKit tests passed on Task.yield() luck. withMainSerialExecutor runs queued work on one FIFO queue, in the same order every time." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/swift-tests-yield-luck/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Tests that passed on Task.yield() luck — Kevin Coughlin" />
+    <meta property="og:description" content="ShoutKit tests passed on Task.yield() luck. withMainSerialExecutor runs queued work on one FIFO queue, in the same order every time." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/swift-tests-yield-luck/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-03T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-03T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="ios" />
+    <meta property="article:tag" content="swift" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="Tests that passed on Task.yield() luck — Kevin Coughlin" />
+    <meta name="twitter:description" content="ShoutKit tests passed on Task.yield() luck. withMainSerialExecutor runs queued work on one FIFO queue, in the same order every time." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>Tests that passed on Task.yield() luck — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Tests that passed on Task.yield() luck",
+        "description": "ShoutKit tests passed on Task.yield() luck. withMainSerialExecutor runs queued work on one FIFO queue, in the same order every time.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-03T16:00:00Z",
+        "dateModified": "2026-12-03T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/swift-tests-yield-luck/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/swift-tests-yield-luck/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>Tests that passed on Task.yield() luck</h1>
+        <time datetime="2026-12-03T16:00:00Z">December 3, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/ios/">ios</a></li>
+          <li><a href="/blog/tags/swift/">swift</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>In <a href="https://github.com/cascadiacollections/shoutkit">ShoutKit</a>, async tests that depended on task order were passing on scheduling luck. A drain of 50 bare <code>Task.yield()</code>s, and negative checks such as <code>pause during loading cancels pending start</code>, passed without testing anything when the endpoint hop was slow. <a href="https://github.com/cascadiacollections/shoutkit/pull/295">shoutkit#295</a> (<a href="https://github.com/cascadiacollections/shoutkit/commit/b0511be94efa4d192b1cf61ce72e6da8796fdad4"><code>b0511be</code></a>) runs them inside <a href="https://github.com/pointfreeco/swift-concurrency-extras">swift-concurrency-extras</a>' <code>withMainSerialExecutor</code>, where the main actor's jobs and the global executor's share one FIFO queue.</p>
+<h2 id="a-drain-of-fifty-yields">A drain of fifty yields</h2>
+<p><code>drainMainQueue</code> had 20 call sites, across <code>PlaybackControllerTests</code>, <code>PlaybackIntentBoundaryTests</code>, <code>PlaybackControllerAlbumArtRetryTests</code>, and <code>PlaybackControllerAlbumArtTests</code>. It was a fixed loop:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">func</span><span style="color:#A7C080"> drainMainQueue</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">async</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    for</span><span style="color:#D3C6AA"> _ </span><span style="color:#E67E80">in</span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> ..&#x3C;</span><span style="color:#D699B6"> 50</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">        await</span><span style="color:#D3C6AA"> Task.yield()</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>pause during loading cancels pending start</code> plays a station, pauses before the endpoint resolution task has a chance to run, drains, and expects <code>startedURLs</code> to stay empty (&quot;stream must not start after the user paused&quot;). Several callers make that kind of negative check. They passed without testing anything if the endpoint hop was slow.</p>
+<p>Callers now run under the serial executor, and the drain is one <code>Task.megaYield()</code>:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// Lets every job already queued, and the short chains they start, run before</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// the test continues. Only deterministic inside `withMainSerialExecutor`, where</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// every job (the main actor's and the global executor's) shares one FIFO queue;</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// call it only from tests in a `MainSerialExecutorTests` suite.</span></span>
+<span class="line"><span style="color:#E67E80">func</span><span style="color:#A7C080"> drainMainQueue</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">async</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    await</span><span style="color:#D3C6AA"> Task.megaYield()</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>On that queue, <code>Task.megaYield()</code> runs everything already queued, and whatever that work queues in turn, in the same order every time. The yields inside <code>TestClock.advance</code> do the same. The queued endpoint work has run before the assertion.</p>
+<h2 id="late-album-art-waited-on-a-gate">Late album art waited on a gate</h2>
+<p>Yield counts were the same kind of guess. <code>late art for previous track is discarded</code> had the old lookup yield 400 times, then the test yield 600 times. <code>track change clears published artwork before publishing new metadata</code> yielded 200 times inside the new lookup and polled with <code>waitUntil</code>.</p>
+<p>The old lookup now waits on a <code>Gate</code>, a latch the fake holds until the test opens it. The test checks that the new art applied, opens the gate, and checks that the late old art is dropped:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#D3C6AA">@</span><span style="color:#E69875">Test</span><span style="color:#E67E80"> func</span><span style="color:#D3C6AA"> `late art </span><span style="color:#E67E80">for</span><span style="color:#D3C6AA"> previous track </span><span style="color:#E69875">is</span><span style="color:#D3C6AA"> discarded`() async </span><span style="color:#E69875">throws</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    try</span><span style="color:#E67E80"> await</span><span style="color:#D3C6AA"> withMainSerialExecutor {</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> output </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> FakeAudioOutput()</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> controller </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> makeController(stations: [station()], output: output)</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> oldArt </span><span style="color:#E69875">=</span><span style="color:#E67E80"> try</span><span style="color:#D3C6AA"> #require(URL(string: </span><span style="color:#DBBC7F">"https://example.com/old.jpg"</span><span style="color:#D3C6AA">))</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> newArt </span><span style="color:#E69875">=</span><span style="color:#E67E80"> try</span><span style="color:#D3C6AA"> #require(URL(string: </span><span style="color:#DBBC7F">"https://example.com/new.jpg"</span><span style="color:#D3C6AA">))</span></span>
+<span class="line"><span style="color:#E67E80">        let</span><span style="color:#D3C6AA"> oldLookup </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Gate()</span></span>
+<span class="line"><span style="color:#D3C6AA">        controller.trackResourcesProvider </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> { track </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#E67E80">            if</span><span style="color:#D3C6AA"> track.title </span><span style="color:#E69875">==</span><span style="color:#DBBC7F"> "Old"</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">                // Held until the track change below has resolved;</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">                // cancellation and the staleness guard must keep this</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">                // result from applying when it finally lands.</span></span>
+<span class="line"><span style="color:#E67E80">                await</span><span style="color:#D3C6AA"> oldLookup.wait()</span></span>
+<span class="line"><span style="color:#E67E80">                return</span><span style="color:#D3C6AA"> TrackResources(artworkURL: oldArt)</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#E67E80">            return</span><span style="color:#D3C6AA"> TrackResources(artworkURL: newArt)</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D3C6AA">        controller.play(station())</span></span>
+<span class="line"><span style="color:#E67E80">        await</span><span style="color:#D3C6AA"> waitForStart(output)</span></span>
+<span class="line"><span style="color:#D3C6AA">        output.onStatusChange</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">(.playing)</span></span>
+<span class="line"><span style="color:#D3C6AA">        output.emitTrackInfo(</span><span style="color:#DBBC7F">"Old"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"Band"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">        output.emitTrackInfo(</span><span style="color:#DBBC7F">"New"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"Band"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">        await</span><span style="color:#D3C6AA"> drainMainQueue()</span></span>
+<span class="line"><span style="color:#D3C6AA">        #expect(controller.albumArtURL </span><span style="color:#E69875">==</span><span style="color:#D3C6AA"> newArt)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D3C6AA">        oldLookup.open()</span></span>
+<span class="line"><span style="color:#E67E80">        await</span><span style="color:#D3C6AA"> drainMainQueue()</span></span>
+<span class="line"><span style="color:#D3C6AA">        #expect(controller.albumArtURL </span><span style="color:#E69875">==</span><span style="color:#D3C6AA"> newArt)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The track-change test holds the new lookup the same way, checks that the published events are <code>art:nil</code> then <code>track:New</code> while it is held, then opens the gate. Both tests live in <code>PlaybackControllerAlbumArtOrderingTests</code>, split out so <code>PlaybackControllerAlbumArtTests</code> stays inside SwiftLint's <code>type_body_length</code>.</p>
+<p>The same replacement landed in the other racy waits. <code>a meter is attached, fed, and detached when its stream ends</code> looped up to 50 yields while plugins were non-empty. On the serial queue the detach hop is already queued when the consumer's value returns, so one <code>Task.yield()</code> is enough. The RadioDirectory fake held a request for a real 150 ms, and the test had 30 real milliseconds to land a second call beside it. The fake now sleeps on a <code>TestClock</code>. The test checks <code>topStationsCalls == 1</code> before starting the second call, then advances. The identity test holds the US fetch twice as long as the JP one, so the US result lands last. Browse genre and refresh tests dropped a 2 second <code>waitUntil</code> poll, real 200 ms holds, and sleeps of 20 ms and 300 ms. The test holds the lookup and releases it. <code>Task.megaYield()</code> replaces the poll, and the 2 second helper is gone.</p>
+<h2 id="one-parent-suite-because-the-hook-is-process-wide">One parent suite, because the hook is process-wide</h2>
+<p><code>withMainSerialExecutor</code> sets <code>swift_task_enqueueGlobal_hook</code> for the whole process and restores the previous value when it returns. Two calls that overlap can restore each other's state. One test loses serial execution partway through, or the hook stays on after both finish. Swift Testing runs suites in parallel, and <code>.serialized</code> only orders the tests inside the suite it is on. Two <code>.serialized</code> suites still run alongside each other.</p>
+<p>Each test target therefore has exactly one <code>.serialized</code> suite that uses the hook. In Playback that suite replaces the <code>PlaybackTimingTests</code> parent from the clock change, and the timer suites and the controller suites are nested under it:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// `withMainSerialExecutor` sets a process-wide runtime hook and restores the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// previous value when it returns. Two calls that overlap can restore each</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// other's state: one test loses serial execution partway through, or the hook</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// stays on after both finish. `.serialized` here covers every suite nested</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// under it, so only one of these tests runs at a time; separate `.serialized`</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// suites would still run alongside each other, which is why there is one</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// parent. No suite outside it in this target uses the hook.</span></span>
+<span class="line"><span style="color:#D3C6AA">@</span><span style="color:#E69875">Suite</span><span style="color:#D3C6AA">(.serialized)</span></span>
+<span class="line"><span style="color:#7FBBB3">struct</span><span style="color:#7FBBB3"> MainSerialExecutorTests</span><span style="color:#D3C6AA"> {}</span></span></code></pre>
+<p>RadioDirectory's suite is <code>CachingRadioDirectoryInFlightTests</code>. BrowseFeatureCore's is <code>BrowseViewModelTests</code>. Other suites in the same process keep running in parallel. While the hook is on, their global-executor jobs run on the main queue too. That is slower, and those jobs can delay a test's chain of work. They cannot reorder it. Nothing in the three targets' sources or tests blocks the main thread waiting on another task: no semaphores, no <code>DispatchGroup.wait</code>, no <code>.sync</code>, no thread sleeps.</p>
+<p>swift-concurrency-extras 1.4.3 is exact, MIT, and a test-only dependency of RadioDirectory, Playback, and BrowseFeatureCore. <code>BrowseFeatureCore/Package.resolved</code> pins 1.4.3. It is not linked into the app.</p>
+<p>On the host, <code>swift test --disable-xctest</code> (Xcode beta, each package rebuilt from a clean <code>.build</code>), five runs with <code>--parallel</code> and five with <code>--no-parallel</code>, passed 10/10 for each package. RadioDirectory was 144 tests in 23 suites. Playback was 208 tests in 25 suites, about 1.4–1.5 s each. BrowseFeatureCore was 18 tests in 2 suites, 0.007–0.009 s. The old real holds there took about 0.5 s. Removing the genre-selection guard in <code>BrowseViewModel</code> fails <code>stale prior genre response is discarded after switching selection</code> at the post-release assertion. The simulator plan was not run. That Mac has no iOS Simulator runtime.</p>
+<h2 id="what-the-hook-does-not-reorder">What the hook does not reorder</h2>
+<p>The hook moves Swift global-executor jobs onto the main queue. It does not touch the main dispatch queue. Persistence's <code>DiagnosticsService</code> and <code>LibraryStore</code> remote-change tests wait on an <code>Observations</code> hop and a <code>NotificationCenter</code> post on that dispatch queue, and they stay polls. <code>PlaybackEngineAudioStreaming</code>'s <code>eventually</code> waits on callbacks from Foundation's stream threads, which are not the Swift global executor.</p>
+<p>Also left as they were: SearchFeatureCore's debounce tests (400 ms sleeps and a 5 s poll), because the delay is the behavior under test and the view model has no clock seam. DesignSystem's <code>lookup coalesces concurrent requests</code> still holds for a real 100 ms. That package is iOS-only, so there is no host run that could check a change. <code>waitForStart</code> and <code>waitUntil</code> stay a condition poll with a 30-second failure deadline, used by about 100 playback tests. They only wait until the condition becomes true.</p>
+<h2 id="the-clock-was-the-previous-change">The clock was the previous change</h2>
+<p><a href="https://github.com/cascadiacollections/shoutkit/pull/293">shoutkit#293</a> (<a href="https://github.com/cascadiacollections/shoutkit/commit/8a7e976ee3a100557cf8c3f8c55e1db0a2b0884c"><code>8a7e976</code></a>) injected <code>any Clock&lt;Duration&gt;</code> into the one-minute discovery cache and the playback timers: reconnect backoff, the stall ceiling while a station is still connecting, paused-release, the resume watchdog, the hintless-interruption window, and the sleep timer. Production defaults each parameter to <code>ContinuousClock</code>. Tests pass a <code>TestClock</code> into the initializer and advance it. There is no <code>Container.clock</code> registration. The deadline is taken when the timer is scheduled, as <code>clock.now.advanced(by: duration)</code>, and the task sleeps until that instant. Advancing a <code>TestClock</code> immediately after scheduling cannot move time before the deadline exists. Production timing is unchanged. The timer suites already ran inside <code>withMainSerialExecutor</code>, under one serialized parent, so <code>TestClock.advance</code> ran the timer task, its registration, and the fire in a fixed order.</p>
+<p>On a <code>TestClock</code>, the discovery cache is still fresh at 59 seconds and refetches genres and top stations at 61. Reconnect does nothing at 1 second of a 2 second backoff, starts the retry at 2 seconds, and the next backoff is 4 seconds. A station that is still connecting is buffering at 29 seconds and torn down at 30. After that, what was left was task order. That is what #295 fixes.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>A counted yield is a guess.</strong> 50, 200, 400, and 600 passed when the scheduler was kind. A negative check also passes when the work you meant to cancel has not run yet.</li>
+<li><strong>Hold the slow part on a <code>Gate</code>, or sleep it on a <code>TestClock</code>.</strong> Open the gate, or advance the clock, at the assertion. <code>Task.megaYield()</code> then only has to run work that is already queued.</li>
+<li><strong>Nest every <code>withMainSerialExecutor</code> suite under one <code>.serialized</code> parent per test process.</strong> The hook is <code>swift_task_enqueueGlobal_hook</code>, process-wide, and overlapping calls restore the previous value out from under each other.</li>
+<li><strong>It leaves GCD and Foundation where they were.</strong> A <code>NotificationCenter</code> post on the main dispatch queue, and a callback from a Foundation stream thread, still need their own seam.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
