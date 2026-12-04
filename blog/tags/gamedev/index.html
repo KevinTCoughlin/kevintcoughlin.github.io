@@ -222,6 +222,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "OS.create_process returned a PID for a missing binary",
+            "url": "https://kevintcoughlin.com/blog/godot-create-process-pid/",
+            "datePublished": "2026-12-04T16:00:00Z",
+            "dateModified": "2026-12-04T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "A gamemoded restart dropped the GameMode hold",
             "url": "https://kevintcoughlin.com/blog/gamemoded-restart-drops-the-hold/",
             "datePublished": "2026-12-01T16:00:00Z",
@@ -244,23 +251,29 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 3,
+          "numberOfItems": 4,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "OS.create_process returned a PID for a missing binary",
+              "url": "https://kevintcoughlin.com/blog/godot-create-process-pid/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "A gamemoded restart dropped the GameMode hold",
               "url": "https://kevintcoughlin.com/blog/gamemoded-restart-drops-the-hold/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "A mouse battery with no scope was the computer's battery",
               "url": "https://kevintcoughlin.com/blog/unset-scope-mouse-battery/"
             },
             {
               "@type": "ListItem",
-              "position": 3,
+              "position": 4,
               "name": "The third draft card was pause, and the shell reserve could wrap",
               "url": "https://kevintcoughlin.com/blog/saltline-button-and-overflow/"
             }
@@ -276,8 +289,17 @@
     </header>
     <main class="shell">
       <h1>gamedev</h1>
-      <p class="meta">3 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">4 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-04T16:00:00Z">December 4, 2026</time>
+          <h2><a href="/blog/godot-create-process-pid/">OS.create_process returned a PID for a missing binary</a></h2>
+          <p>In lazydeck, the Godot editor plugin starts lazydeck serve from api/server_launcher.gd with OS.create_process(), and treated pid &lt;= 0 as the failure. I checked that on Godot 4.7.2 for Linux. A missing executable still comes back with a positive PID: Godot forks, and the child fails to exec and exits. The check never fired. With no lazydeck on PATH, the dock logged Starting lazydeck serve (…, pid N)… and, five seconds later, Could not find a running lazydeck serve. The fix is lazydeck#133 (fd8d7b1).</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/gamedev/" aria-current="page">gamedev</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-12-01T16:00:00Z">December 1, 2026</time>
           <h2><a href="/blog/gamemoded-restart-drops-the-hold/">A gamemoded restart dropped the GameMode hold</a></h2>
