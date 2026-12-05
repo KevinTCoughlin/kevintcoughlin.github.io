@@ -169,4 +169,4 @@ These numbers are the Galaxy A16. #201 does not report another phone.
 
 On the A16, against main at #201, that pull request's runs put `process` on updated frames at 2.213 ms (2.18–2.24) to 1.684 ms (1.66–1.73), and the GL thread at 31.6% of a core (30.7–32.5) to 28.6% (27.8–29.2). Those numbers were taken before two small refinements on the branch: rows folded per strip, and a lost probe writes nothing. iOS and the Pixel were not checked.
 
-[saltline#203](https://github.com/cascadiacollections/saltline/pull/203) is open. A landing shake and an outline flash were still redrawing strips whose pixels did not change. It is not measured on a device.
+[saltline#203](https://github.com/cascadiacollections/saltline/pull/203) merged on December 2. A landing shake and an outline flash were still redrawing strips whose pixels did not change. It is not measured on a device.

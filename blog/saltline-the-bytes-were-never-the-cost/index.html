@@ -369,7 +369,7 @@
 <h2 id="strips-that-stay-put">Strips that stay put</h2>
 <p><a href="https://github.com/cascadiacollections/saltline/pull/202">saltline#202</a> (<a href="https://github.com/cascadiacollections/saltline/commit/0aecc490fa6b2cef120b1a7c26aca257c2d079d5"><code>0aecc490</code></a>) is the follow-up that keeps a strip whose pixels did not change. A 20 s autopilot run at a phone's size (1600×720 detailed buffer, 90 fps) had 93% of the overlay pixels it cleared, drew and compared in strips that came out unchanged, and 38% of frames changed no strip at all.</p>
 <p>On the A16, against main at #201, that pull request's runs put <code>process</code> on updated frames at 2.213 ms (2.18–2.24) to 1.684 ms (1.66–1.73), and the GL thread at 31.6% of a core (30.7–32.5) to 28.6% (27.8–29.2). Those numbers were taken before two small refinements on the branch: rows folded per strip, and a lost probe writes nothing. iOS and the Pixel were not checked.</p>
-<p><a href="https://github.com/cascadiacollections/saltline/pull/203">saltline#203</a> is open. A landing shake and an outline flash were still redrawing strips whose pixels did not change. It is not measured on a device.</p>
+<p><a href="https://github.com/cascadiacollections/saltline/pull/203">saltline#203</a> merged on December 2. A landing shake and an outline flash were still redrawing strips whose pixels did not change. It is not measured on a device.</p>
 
       </article>
     </main>
