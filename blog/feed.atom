@@ -4,11 +4,104 @@
   <id>https://kevintcoughlin.com/blog/</id>
   <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/"/>
   <link rel="self" type="application/atom+xml" href="https://kevintcoughlin.com/blog/feed.atom"/>
-  <updated>2026-12-03T16:00:00Z</updated>
+  <updated>2026-12-04T16:00:00Z</updated>
   <author>
     <name>Kevin T. Coughlin</name>
     <uri>https://kevintcoughlin.com/</uri>
   </author>
+  <entry>
+    <title>OS.create_process returned a PID for a missing binary</title>
+    <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/godot-create-process-pid/"/>
+    <id>https://kevintcoughlin.com/blog/godot-create-process-pid/</id>
+    <published>2026-12-04T16:00:00Z</published>
+    <updated>2026-12-04T16:00:00Z</updated>
+    <category term="gamedev"/>
+    <category term="tips"/>
+    <summary>In lazydeck, the Godot editor plugin starts lazydeck serve from api/server_launcher.gd with OS.create_process(), and treated pid &lt;= 0 as the failure. I checked that on Godot 4.7.2 for Linux. A missing executable still comes back with a positive PID: Godot forks, and the child fails to exec and exits. The check never fired. With no lazydeck on PATH, the dock logged Starting lazydeck serve (…, pid N)… and, five seconds later, Could not find a running lazydeck serve. The fix is lazydeck#133 (fd8d7b1).</summary>
+    <content type="html">&lt;p&gt;In &lt;a href=&quot;https://github.com/KevinTCoughlin/lazydeck&quot;&gt;lazydeck&lt;/a&gt;, the Godot editor plugin starts &lt;code&gt;lazydeck serve&lt;/code&gt; from &lt;code&gt;api/server_launcher.gd&lt;/code&gt; with &lt;code&gt;OS.create_process()&lt;/code&gt;, and treated &lt;code&gt;pid &amp;lt;= 0&lt;/code&gt; as the failure. I checked that on Godot 4.7.2 for Linux. A missing executable still comes back with a positive PID: Godot forks, and the child fails to exec and exits. The check never fired. With no &lt;code&gt;lazydeck&lt;/code&gt; on &lt;code&gt;PATH&lt;/code&gt;, the dock logged &lt;code&gt;Starting lazydeck serve (…, pid N)…&lt;/code&gt; and, five seconds later, &lt;code&gt;Could not find a running lazydeck serve&lt;/code&gt;. The fix is &lt;a href=&quot;https://github.com/KevinTCoughlin/lazydeck/pull/133&quot;&gt;lazydeck#133&lt;/a&gt; (&lt;a href=&quot;https://github.com/KevinTCoughlin/lazydeck/commit/fd8d7b1295e5a1c95df9ec218bdb36163077326e&quot;&gt;&lt;code&gt;fd8d7b1&lt;/code&gt;&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;a-positive-pid-was-a-successful-fork&quot;&gt;A positive PID was a successful fork&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;start_if_needed()&lt;/code&gt; passed the configured name straight through. The comment called &lt;code&gt;-1&lt;/code&gt; the only documented failure:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;    # create_process() returns the new PID, or -1 if it couldn't be created —
+    # not a Godot Error code, so error_string() isn't meaningful here. -1 is
+    # the only documented failure value; anything else non-positive is
+    # reported as-is rather than guessed at.
+    var pid := OS.create_process(binary, PackedStringArray([&amp;quot;serve&amp;quot;]))
+    if pid &amp;lt;= 0:
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;-1&lt;/code&gt; is a failed fork. On the Linux editor I checked, a missing file is a successful fork, so the PID is positive and the child is already gone. The dock had already logged the start, then waited out a fixed loop:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;            for attempt in 20:
+                await get_tree().create_timer(0.25).timeout
+                located = LazyDeckConnectionLocator.load_connection()
+                if located.get(&amp;quot;ok&amp;quot;, false):
+                    break
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;That is 20 times 0.25 s. &lt;code&gt;load_connection()&lt;/code&gt; then returns &lt;code&gt;no connection file at … (is lazydeck serve running?)&lt;/code&gt;, and the dock logs it as &lt;code&gt;Could not find a running lazydeck serve&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;resolve-the-executable-first&quot;&gt;Resolve the executable first&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;resolve_executable()&lt;/code&gt; runs before the spawn. An absolute path has to exist. A bare name is the first match on &lt;code&gt;PATH&lt;/code&gt;, and on Windows a name with no extension is also tried as &lt;code&gt;.exe&lt;/code&gt;. A relative path is returned unchecked, because it resolves against the editor's working directory, which this cannot see reliably. Nothing found returns &lt;code&gt;&amp;quot;&amp;quot;&lt;/code&gt;.&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;static func resolve_executable(binary: String) -&amp;gt; String:
+    if binary.contains(&amp;quot;/&amp;quot;) or binary.contains(&amp;quot;\\&amp;quot;):
+        if binary.is_absolute_path() and not FileAccess.file_exists(binary):
+            return &amp;quot;&amp;quot;
+        return binary
+    var windows := OS.get_name() == &amp;quot;Windows&amp;quot;
+    var names := PackedStringArray([binary])
+    if windows and binary.get_extension() == &amp;quot;&amp;quot;:
+        names.append(binary + &amp;quot;.exe&amp;quot;)
+    for directory in OS.get_environment(&amp;quot;PATH&amp;quot;).split(&amp;quot;;&amp;quot; if windows else &amp;quot;:&amp;quot;, false):
+        for name in names:
+            var candidate := directory.path_join(name)
+            if FileAccess.file_exists(candidate):
+                return candidate
+    return &amp;quot;&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;A miss names &lt;code&gt;LAZYDECK_BIN&lt;/code&gt; and the project setting &lt;code&gt;lazydeck/server/executable&lt;/code&gt;. The &lt;code&gt;pid &amp;lt;= 0&lt;/code&gt; check stays, on the resolved path, for a fork that fails. The new comment also names macOS for the same fork-before-exec. The editor I checked was Linux.&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;    # Checked before spawning: on Linux and macOS create_process() forks
+    # first, so a missing executable still returns a positive PID (the child
+    # fails to exec and exits). Only a failed fork returns -1.
+    var resolved := resolve_executable(binary)
+    if resolved == &amp;quot;&amp;quot;:
+        return {
+            &amp;quot;started&amp;quot;: false,
+            &amp;quot;error&amp;quot;:
+            (
+                &amp;quot;lazydeck serve auto-start failed: %s was not found (set LAZYDECK_BIN or %s)&amp;quot;
+                % [binary, EXECUTABLE_SETTING]
+            ),
+        }
+    var pid := OS.create_process(resolved, PackedStringArray([&amp;quot;serve&amp;quot;]))
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;stop-when-the-child-has-exited&quot;&gt;Stop when the child has exited&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;wait_for_connection()&lt;/code&gt; replaces the dock's loop. The cap is still 5 seconds, and each pass still waits 0.25 s. The pass that finds the process gone, with no connection file, returns then:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;    while not located.get(&amp;quot;ok&amp;quot;, false) and Time.get_ticks_msec() &amp;lt; deadline:
+        await tree.create_timer(0.25).timeout
+        located = LazyDeckConnectionLocator.load_connection()
+        if not located.get(&amp;quot;ok&amp;quot;, false) and not OS.is_process_running(pid):
+            return {
+                &amp;quot;ok&amp;quot;: false,
+                &amp;quot;error&amp;quot;:
+                (
+                    &amp;quot;lazydeck serve (pid %d) exited before it was ready; run `%s serve` in a terminal to see why&amp;quot;
+                    % [pid, executable()]
+                ),
+            }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;A &lt;code&gt;serve&lt;/code&gt; that crashes while starting, a bad &lt;code&gt;devices.toml&lt;/code&gt; for example, takes that path. The dock waits with the PID from &lt;code&gt;start_if_needed()&lt;/code&gt;:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;            located = await LazyDeckServerLauncher.wait_for_connection(
+                get_tree(), int(launch.get(&amp;quot;pid&amp;quot;, 0))
+            )
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;what-the-test-printed&quot;&gt;What the test printed&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;integrations/godot/tests/autostart_test.gd&lt;/code&gt; runs from &lt;code&gt;scripts/godot-integration-test.sh&lt;/code&gt; after the main test, once the fixture server is stopped and its connection file is gone. It sets &lt;code&gt;LAZYDECK_BIN&lt;/code&gt; and &lt;code&gt;LAZYDECK_AUTOSTART&lt;/code&gt; itself, so the result does not depend on the caller's environment.&lt;/p&gt;
+&lt;p&gt;Auto-start &lt;code&gt;0&lt;/code&gt; refuses with a reason. &lt;code&gt;/nonexistent/lazydeck&lt;/code&gt; and &lt;code&gt;no-such-lazydeck-binary&lt;/code&gt; are refused before a spawn; the error contains &lt;code&gt;not found&lt;/code&gt;. &lt;code&gt;false&lt;/code&gt; is on &lt;code&gt;PATH&lt;/code&gt;, so it starts, &lt;code&gt;false serve&lt;/code&gt; exits 1 at once, and the test fails if reporting that takes more than 2000 ms. The pull request's &lt;a href=&quot;https://github.com/KevinTCoughlin/lazydeck/actions/runs/46364158697&quot;&gt;godot-integration job&lt;/a&gt; printed &lt;code&gt;autostart: an early exit is reported after 222 ms&lt;/code&gt; under Godot 4.7.1, then &lt;code&gt;autostart: all cases passed&lt;/code&gt;. Locally the same cases passed on Godot 4.7.2.&lt;/p&gt;
+&lt;p&gt;The real start is &lt;code&gt;LAZYDECK_TEST_FIXTURE_BIN&lt;/code&gt;, a wrapper that execs &lt;code&gt;lazydeck serve --fixture&lt;/code&gt;. The connection file appears, a health request answers, and a second &lt;code&gt;start_if_needed()&lt;/code&gt; sees that file and does not spawn.&lt;/p&gt;
+&lt;h2 id=&quot;what-i-would-repeat&quot;&gt;What I would repeat&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A PID is not proof the program started.&lt;/strong&gt; On Godot 4.7.2 for Linux, &lt;code&gt;OS.create_process()&lt;/code&gt; forks first. A missing executable still returns a positive PID. Only a failed fork returns &lt;code&gt;-1&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Resolve the executable before spawning.&lt;/strong&gt; An absolute path has to exist. A bare name is a &lt;code&gt;PATH&lt;/code&gt; lookup, with &lt;code&gt;.exe&lt;/code&gt; on Windows when the name has no extension. A relative path passes through.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Watch for an early exit.&lt;/strong&gt; A fixed 20 × 0.25 s wait turns a crash on startup, including a bad &lt;code&gt;devices.toml&lt;/code&gt;, into the same missing connection file five seconds later.&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>Tests that passed on Task.yield() luck</title>
     <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/swift-tests-yield-luck/"/>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="On Godot 4.7.2 for Linux, OS.create_process returns a PID when the executable is missing. lazydeck now resolves the binary before spawning." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/godot-create-process-pid/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="A missing binary still returned a PID — Kevin Coughlin" />
+    <meta property="og:description" content="On Godot 4.7.2 for Linux, OS.create_process returns a PID when the executable is missing. lazydeck now resolves the binary before spawning." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/godot-create-process-pid/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-04T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-04T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="gamedev" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="A missing binary still returned a PID — Kevin Coughlin" />
+    <meta name="twitter:description" content="On Godot 4.7.2 for Linux, OS.create_process returns a PID when the executable is missing. lazydeck now resolves the binary before spawning." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>A missing binary still returned a PID — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "OS.create_process returned a PID for a missing binary",
+        "description": "On Godot 4.7.2 for Linux, OS.create_process returns a PID when the executable is missing. lazydeck now resolves the binary before spawning.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-04T16:00:00Z",
+        "dateModified": "2026-12-04T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/godot-create-process-pid/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/godot-create-process-pid/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>OS.create_process returned a PID for a missing binary</h1>
+        <time datetime="2026-12-04T16:00:00Z">December 4, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/gamedev/">gamedev</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>In <a href="https://github.com/KevinTCoughlin/lazydeck">lazydeck</a>, the Godot editor plugin starts <code>lazydeck serve</code> from <code>api/server_launcher.gd</code> with <code>OS.create_process()</code>, and treated <code>pid &lt;= 0</code> as the failure. I checked that on Godot 4.7.2 for Linux. A missing executable still comes back with a positive PID: Godot forks, and the child fails to exec and exits. The check never fired. With no <code>lazydeck</code> on <code>PATH</code>, the dock logged <code>Starting lazydeck serve (…, pid N)…</code> and, five seconds later, <code>Could not find a running lazydeck serve</code>. The fix is <a href="https://github.com/KevinTCoughlin/lazydeck/pull/133">lazydeck#133</a> (<a href="https://github.com/KevinTCoughlin/lazydeck/commit/fd8d7b1295e5a1c95df9ec218bdb36163077326e"><code>fd8d7b1</code></a>).</p>
+<h2 id="a-positive-pid-was-a-successful-fork">A positive PID was a successful fork</h2>
+<p><code>start_if_needed()</code> passed the configured name straight through. The comment called <code>-1</code> the only documented failure:</p>
+<pre><code class="language-gdscript">    # create_process() returns the new PID, or -1 if it couldn't be created —
+    # not a Godot Error code, so error_string() isn't meaningful here. -1 is
+    # the only documented failure value; anything else non-positive is
+    # reported as-is rather than guessed at.
+    var pid := OS.create_process(binary, PackedStringArray([&quot;serve&quot;]))
+    if pid &lt;= 0:
+</code></pre>
+<p><code>-1</code> is a failed fork. On the Linux editor I checked, a missing file is a successful fork, so the PID is positive and the child is already gone. The dock had already logged the start, then waited out a fixed loop:</p>
+<pre><code class="language-gdscript">            for attempt in 20:
+                await get_tree().create_timer(0.25).timeout
+                located = LazyDeckConnectionLocator.load_connection()
+                if located.get(&quot;ok&quot;, false):
+                    break
+</code></pre>
+<p>That is 20 times 0.25 s. <code>load_connection()</code> then returns <code>no connection file at … (is lazydeck serve running?)</code>, and the dock logs it as <code>Could not find a running lazydeck serve</code>.</p>
+<h2 id="resolve-the-executable-first">Resolve the executable first</h2>
+<p><code>resolve_executable()</code> runs before the spawn. An absolute path has to exist. A bare name is the first match on <code>PATH</code>, and on Windows a name with no extension is also tried as <code>.exe</code>. A relative path is returned unchecked, because it resolves against the editor's working directory, which this cannot see reliably. Nothing found returns <code>&quot;&quot;</code>.</p>
+<pre><code class="language-gdscript">static func resolve_executable(binary: String) -&gt; String:
+    if binary.contains(&quot;/&quot;) or binary.contains(&quot;\\&quot;):
+        if binary.is_absolute_path() and not FileAccess.file_exists(binary):
+            return &quot;&quot;
+        return binary
+    var windows := OS.get_name() == &quot;Windows&quot;
+    var names := PackedStringArray([binary])
+    if windows and binary.get_extension() == &quot;&quot;:
+        names.append(binary + &quot;.exe&quot;)
+    for directory in OS.get_environment(&quot;PATH&quot;).split(&quot;;&quot; if windows else &quot;:&quot;, false):
+        for name in names:
+            var candidate := directory.path_join(name)
+            if FileAccess.file_exists(candidate):
+                return candidate
+    return &quot;&quot;
+</code></pre>
+<p>A miss names <code>LAZYDECK_BIN</code> and the project setting <code>lazydeck/server/executable</code>. The <code>pid &lt;= 0</code> check stays, on the resolved path, for a fork that fails. The new comment also names macOS for the same fork-before-exec. The editor I checked was Linux.</p>
+<pre><code class="language-gdscript">    # Checked before spawning: on Linux and macOS create_process() forks
+    # first, so a missing executable still returns a positive PID (the child
+    # fails to exec and exits). Only a failed fork returns -1.
+    var resolved := resolve_executable(binary)
+    if resolved == &quot;&quot;:
+        return {
+            &quot;started&quot;: false,
+            &quot;error&quot;:
+            (
+                &quot;lazydeck serve auto-start failed: %s was not found (set LAZYDECK_BIN or %s)&quot;
+                % [binary, EXECUTABLE_SETTING]
+            ),
+        }
+    var pid := OS.create_process(resolved, PackedStringArray([&quot;serve&quot;]))
+</code></pre>
+<h2 id="stop-when-the-child-has-exited">Stop when the child has exited</h2>
+<p><code>wait_for_connection()</code> replaces the dock's loop. The cap is still 5 seconds, and each pass still waits 0.25 s. The pass that finds the process gone, with no connection file, returns then:</p>
+<pre><code class="language-gdscript">    while not located.get(&quot;ok&quot;, false) and Time.get_ticks_msec() &lt; deadline:
+        await tree.create_timer(0.25).timeout
+        located = LazyDeckConnectionLocator.load_connection()
+        if not located.get(&quot;ok&quot;, false) and not OS.is_process_running(pid):
+            return {
+                &quot;ok&quot;: false,
+                &quot;error&quot;:
+                (
+                    &quot;lazydeck serve (pid %d) exited before it was ready; run `%s serve` in a terminal to see why&quot;
+                    % [pid, executable()]
+                ),
+            }
+</code></pre>
+<p>A <code>serve</code> that crashes while starting, a bad <code>devices.toml</code> for example, takes that path. The dock waits with the PID from <code>start_if_needed()</code>:</p>
+<pre><code class="language-gdscript">            located = await LazyDeckServerLauncher.wait_for_connection(
+                get_tree(), int(launch.get(&quot;pid&quot;, 0))
+            )
+</code></pre>
+<h2 id="what-the-test-printed">What the test printed</h2>
+<p><code>integrations/godot/tests/autostart_test.gd</code> runs from <code>scripts/godot-integration-test.sh</code> after the main test, once the fixture server is stopped and its connection file is gone. It sets <code>LAZYDECK_BIN</code> and <code>LAZYDECK_AUTOSTART</code> itself, so the result does not depend on the caller's environment.</p>
+<p>Auto-start <code>0</code> refuses with a reason. <code>/nonexistent/lazydeck</code> and <code>no-such-lazydeck-binary</code> are refused before a spawn; the error contains <code>not found</code>. <code>false</code> is on <code>PATH</code>, so it starts, <code>false serve</code> exits 1 at once, and the test fails if reporting that takes more than 2000 ms. The pull request's <a href="https://github.com/KevinTCoughlin/lazydeck/actions/runs/46364158697">godot-integration job</a> printed <code>autostart: an early exit is reported after 222 ms</code> under Godot 4.7.1, then <code>autostart: all cases passed</code>. Locally the same cases passed on Godot 4.7.2.</p>
+<p>The real start is <code>LAZYDECK_TEST_FIXTURE_BIN</code>, a wrapper that execs <code>lazydeck serve --fixture</code>. The connection file appears, a health request answers, and a second <code>start_if_needed()</code> sees that file and does not spawn.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>A PID is not proof the program started.</strong> On Godot 4.7.2 for Linux, <code>OS.create_process()</code> forks first. A missing executable still returns a positive PID. Only a failed fork returns <code>-1</code>.</li>
+<li><strong>Resolve the executable before spawning.</strong> An absolute path has to exist. A bare name is a <code>PATH</code> lookup, with <code>.exe</code> on Windows when the name has no extension. A relative path passes through.</li>
+<li><strong>Watch for an early exit.</strong> A fixed 20 × 0.25 s wait turns a crash on startup, including a bad <code>devices.toml</code>, into the same missing connection file five seconds later.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
