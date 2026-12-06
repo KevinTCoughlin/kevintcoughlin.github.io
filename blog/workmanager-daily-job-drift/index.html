@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="In bauhaus-android the daily wallpaper kept showing yesterday. The service publishes at about 04:00–04:15 UTC, and the periodic job was landing before that." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/workmanager-daily-job-drift/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The daily job ran before the artwork existed — Kevin Coughlin" />
+    <meta property="og:description" content="In bauhaus-android the daily wallpaper kept showing yesterday. The service publishes at about 04:00–04:15 UTC, and the periodic job was landing before that." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/workmanager-daily-job-drift/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-10T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-10T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="android" />
+    <meta property="article:tag" content="kotlin" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="The daily job ran before the artwork existed — Kevin Coughlin" />
+    <meta name="twitter:description" content="In bauhaus-android the daily wallpaper kept showing yesterday. The service publishes at about 04:00–04:15 UTC, and the periodic job was landing before that." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>The daily job ran before the artwork existed — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "The daily job ran before the artwork existed",
+        "description": "In bauhaus-android the daily wallpaper kept showing yesterday. The service publishes at about 04:00–04:15 UTC, and the periodic job was landing before that.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-10T16:00:00Z",
+        "dateModified": "2026-12-10T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/workmanager-daily-job-drift/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/workmanager-daily-job-drift/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>The daily job ran before the artwork existed</h1>
+        <time datetime="2026-12-10T16:00:00Z">December 10, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/android/">android</a></li>
+          <li><a href="/blog/tags/kotlin/">kotlin</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>In <a href="https://github.com/cascadiacollections/bauhaus-android">bauhaus-android</a> the daily wallpaper kept showing yesterday. The service publishes at about 04:00–04:15 UTC, and the periodic job was landing before that.</p>
+<p><a href="https://github.com/cascadiacollections/bauhaus-android/pull/194">bauhaus-android#194</a> (<a href="https://github.com/cascadiacollections/bauhaus-android/commit/5a4106b1151a7ca23516d998e1fa7a47a2384259"><code>5a4106b</code></a>) delays the first run to 04:30 UTC and re-enqueues an existing install once. <a href="https://github.com/cascadiacollections/bauhaus-android/pull/195">bauhaus-android#195</a> (<a href="https://github.com/cascadiacollections/bauhaus-android/commit/4c913fbf3bcc8030848ac41e4460ffb1e368cee4"><code>4c913fb</code></a>) catches a later run that has drifted back before the publish, and re-phases from that catch-up. The app is on WorkManager 2.12.0. The same pull request also adds a page when a refresh finds a newer day, and leaves the visible day where it is.</p>
+<h2 id="delay-the-first-run-until-0430-utc">Delay the first run until 04:30 UTC</h2>
+<p>A periodic job runs roughly 24 hours after the previous one, so the first run's time of day is the one later runs keep. A job first enqueued between midnight and the publish fetched yesterday's artwork on every run.</p>
+<p><code>delayUntilNextDailyRun</code> is the wait from now until the next 04:30 UTC, in <code>[0, 24h)</code>. The clock is an injectable <code>java.time.Clock</code>, UTC by default. UTC has no daylight saving, so the device's zone does not move the answer.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">internal</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> delayUntilNextDailyRun</span><span style="color:#D3C6AA">(now: </span><span style="color:#7FBBB3">Instant</span><span style="color:#D3C6AA">, runAt: </span><span style="color:#7FBBB3">LocalTime</span><span style="color:#E69875"> =</span><span style="color:#D3C6AA"> DAILY_RUN_TIME_UTC): </span><span style="color:#7FBBB3">Duration</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> today </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> now.</span><span style="color:#A7C080">atOffset</span><span style="color:#D3C6AA">(ZoneOffset.UTC).</span><span style="color:#A7C080">toLocalDate</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> todayRun </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> today.</span><span style="color:#A7C080">atTime</span><span style="color:#D3C6AA">(runAt).</span><span style="color:#A7C080">toInstant</span><span style="color:#D3C6AA">(ZoneOffset.UTC)</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> next </span><span style="color:#E69875">=</span><span style="color:#E67E80"> if</span><span style="color:#D3C6AA"> (todayRun.</span><span style="color:#A7C080">isBefore</span><span style="color:#D3C6AA">(now)) todayRun.</span><span style="color:#A7C080">plus</span><span style="color:#D3C6AA">(Duration.</span><span style="color:#A7C080">ofDays</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">)) </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> todayRun</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D3C6AA"> Duration.</span><span style="color:#A7C080">between</span><span style="color:#D3C6AA">(now, next)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>DAILY_RUN_TIME_UTC</code> is 04:30. Exactly at 04:30 the delay is zero. One second later it is just under a day. The tests walk every minute of a UTC day, a year end, and 2028-02-28, the day before the leap day. The 2026 US and EU daylight-saving dates, checked at 01:00 UTC, return the same 210 minutes as any other day.</p>
+<h2 id="a-one-hour-flex-lands-an-hour-early">A one-hour flex lands an hour early</h2>
+<p>The request I replaced had a 24 hour interval and a one hour flex:</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E67E80">val</span><span style="color:#D3C6AA"> workRequest </span><span style="color:#E69875">=</span><span style="color:#A7C080"> PeriodicWorkRequestBuilder</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#7FBBB3">WallpaperWorker</span><span style="color:#D3C6AA">>(</span></span>
+<span class="line"><span style="color:#D3C6AA">    repeatInterval </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 24</span><span style="color:#D3C6AA">.hours.</span><span style="color:#A7C080">toJavaDuration</span><span style="color:#D3C6AA">(),</span></span>
+<span class="line"><span style="color:#D3C6AA">    flexTimeInterval </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">.hours.</span><span style="color:#A7C080">toJavaDuration</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">)</span></span></code></pre>
+<p>In WorkManager 2.12, <code>WorkSpec.calculateNextRunTime</code> applies that flex only to the first run, and only when the flex differs from the interval. <code>periodCount == 0</code> starts from <code>lastEnqueueTime + initialDelay</code>, then adds <code>interval - flex</code>. Keeping the flex next to a delay aimed at 04:30 makes the first run eligible at 03:30 UTC, before the publish. #194 calls that window 03:30–04:30. Later runs use <code>lastEnqueueTime + interval</code> and ignore the flex, so it does not hold them to a time of day.</p>
+<p>The request is now a 24 hour period and the initial delay, with no flex argument. The test expects <code>flexIntervalMillis</code> to equal <code>repeatIntervalMillis</code>, which is the case where that offset is not applied.</p>
+<h2 id="update-leaves-the-old-time-of-day">UPDATE leaves the old time of day</h2>
+<p><code>KEEP</code> would leave an already-enqueued job at its old time of day. <code>UPDATE</code> does not fix it either. It keeps the existing work's enqueue time and period count, and the initial delay is added only while <code>periodCount == 0</code>. A job that has run once keeps its old time of day.</p>
+<p>The first <code>scheduleDaily()</code> after the upgrade reads <code>schedule_version</code> from the <code>wallpaper_schedule</code> preferences. Below <code>SCHEDULE_VERSION</code> (1) it uses <code>CANCEL_AND_REENQUEUE</code>, then stores the version. Later calls use <code>KEEP</code>, so opening the app does not restart the delay. Replacing the work on every start would, and a phone opened daily would never reach the run. The unique name is <code>daily_wallpaper</code>.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">override</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> scheduleDaily</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> migrate </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> prefs.</span><span style="color:#A7C080">getInt</span><span style="color:#D3C6AA">(KEY_SCHEDULE_VERSION, </span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">&#x3C;</span><span style="color:#D3C6AA"> SCHEDULE_VERSION</span></span>
+<span class="line"><span style="color:#D3C6AA">    WorkManager.</span><span style="color:#A7C080">getInstance</span><span style="color:#D3C6AA">(context).</span><span style="color:#A7C080">enqueueUniquePeriodicWork</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#D3C6AA">        WallpaperWorker.WORK_NAME,</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> (migrate) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> ExistingPeriodicWorkPolicy.KEEP,</span></span>
+<span class="line"><span style="color:#A7C080">        dailyRequest</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">    )</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (migrate) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        prefs.</span><span style="color:#A7C080">edit</span><span style="color:#D3C6AA"> { </span><span style="color:#A7C080">putInt</span><span style="color:#D3C6AA">(KEY_SCHEDULE_VERSION, SCHEDULE_VERSION) }</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">private</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> dailyRequest</span><span style="color:#D3C6AA">(): </span><span style="color:#7FBBB3">PeriodicWorkRequest</span><span style="color:#E69875"> =</span><span style="color:#A7C080"> PeriodicWorkRequestBuilder</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#7FBBB3">WallpaperWorker</span><span style="color:#D3C6AA">>(Duration.</span><span style="color:#A7C080">ofDays</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">))</span></span>
+<span class="line"><span style="color:#D3C6AA">    .</span><span style="color:#A7C080">setInitialDelay</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">delayUntilNextDailyRun</span><span style="color:#D3C6AA">(clock.</span><span style="color:#A7C080">instant</span><span style="color:#D3C6AA">()))</span></span>
+<span class="line"><span style="color:#D3C6AA">    .</span><span style="color:#A7C080">setConstraints</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">Constraints</span><span style="color:#D3C6AA">(requiredNetworkType </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> NetworkType.CONNECTED))</span></span>
+<span class="line"><span style="color:#D3C6AA">    .</span><span style="color:#A7C080">addTag</span><span style="color:#D3C6AA">(WallpaperWorker.TAG)</span></span>
+<span class="line"><span style="color:#D3C6AA">    .</span><span style="color:#A7C080">build</span><span style="color:#D3C6AA">()</span></span></code></pre>
+<p>A legacy job with no delay is replaced once, and the version is recorded. Later starts keep the same work id. Cancel, then schedule again, leaves one job.</p>
+<h2 id="the-phase-drifts-so-catch-up-from-outside-the-run">The phase drifts, so catch up from outside the run</h2>
+<p>Each later run is scheduled about 24 hours after the previous one finished. Doze and constraints delay it further, so over weeks the time of day creeps later and can wrap back into 00:00–04:30 UTC. A run before the publish fetches yesterday again. #194 left that as a known limit. #195 is the follow-up.</p>
+<p>A daily run that finds the newest published day older than today's UTC date enqueues one catch-up. The unique name is <code>catch_up_wallpaper</code>, and the policy is <code>REPLACE</code>, so a second request replaces the one already pending. A catch-up never enqueues another catch-up.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">override</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> scheduleCatchUp</span><span style="color:#D3C6AA">(delay: </span><span style="color:#7FBBB3">Duration</span><span style="color:#D3C6AA">, rephase: </span><span style="color:#7FBBB3">Boolean</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> workRequest </span><span style="color:#E69875">=</span><span style="color:#A7C080"> OneTimeWorkRequestBuilder</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#7FBBB3">WallpaperWorker</span><span style="color:#D3C6AA">>()</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">setInitialDelay</span><span style="color:#D3C6AA">(delay)</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">setConstraints</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">Constraints</span><span style="color:#D3C6AA">(requiredNetworkType </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> NetworkType.CONNECTED))</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">setBackoffCriteria</span><span style="color:#D3C6AA">(BackoffPolicy.EXPONENTIAL, CATCH_UP_BACKOFF)</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">setInputData</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#A7C080">            workDataOf</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#D3C6AA">                WallpaperWorker.KEY_CATCH_UP to </span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">                WallpaperWorker.KEY_REPHASE to rephase</span></span>
+<span class="line"><span style="color:#D3C6AA">            )</span></span>
+<span class="line"><span style="color:#D3C6AA">        )</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">addTag</span><span style="color:#D3C6AA">(WallpaperWorker.TAG)</span></span>
+<span class="line"><span style="color:#D3C6AA">        .</span><span style="color:#A7C080">build</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D3C6AA">    WorkManager.</span><span style="color:#A7C080">getInstance</span><span style="color:#D3C6AA">(context).</span><span style="color:#A7C080">enqueueUniqueWork</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#D3C6AA">        WallpaperWorker.CATCH_UP_WORK_NAME,</span></span>
+<span class="line"><span style="color:#D3C6AA">        ExistingWorkPolicy.REPLACE,</span></span>
+<span class="line"><span style="color:#D3C6AA">        workRequest</span></span>
+<span class="line"><span style="color:#D3C6AA">    )</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>Before 04:30 the catch-up waits until 04:30. At or after 04:30 the publish is late, and the wait is 30 minutes. Today's artwork means no catch-up.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">internal</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> catchUpDelay</span><span style="color:#D3C6AA">(now: </span><span style="color:#7FBBB3">Instant</span><span style="color:#D3C6AA">, newestPublished: </span><span style="color:#7FBBB3">LocalDate</span><span style="color:#D3C6AA">): </span><span style="color:#7FBBB3">Duration</span><span style="color:#D3C6AA">? {</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> today </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> now.</span><span style="color:#A7C080">atOffset</span><span style="color:#D3C6AA">(ZoneOffset.UTC).</span><span style="color:#A7C080">toLocalDate</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#E67E80"> when</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">        !</span><span style="color:#D3C6AA">newestPublished.</span><span style="color:#A7C080">isBefore</span><span style="color:#D3C6AA">(today) </span><span style="color:#E67E80">-></span><span style="color:#D699B6"> null</span></span>
+<span class="line"><span style="color:#A7C080">        isBeforeDailyRun</span><span style="color:#D3C6AA">(now) </span><span style="color:#E67E80">-></span><span style="color:#A7C080"> delayUntilNextDailyRun</span><span style="color:#D3C6AA">(now)</span></span>
+<span class="line"><span style="color:#E67E80">        else</span><span style="color:#E67E80"> -></span><span style="color:#D3C6AA"> CATCH_UP_BACKOFF</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>If the catch-up still finds the day unpublished, it retries while <code>runAttemptCount + 1 &lt; MAX_RETRIES</code>. <code>MAX_RETRIES</code> is 3, so attempts 0 and 1 return <code>Result.retry()</code> and attempt 2 returns <code>Result.success()</code>, and the day waits for the next daily run. The request's backoff is exponential from 30 minutes, then 60. The same cap stops a connectivity failure, which returns <code>Result.failure()</code> once <code>runAttemptCount &gt;= MAX_RETRIES</code>, before another fetch. The catch-up ends in success instead.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">private</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> retryCatchUp</span><span style="color:#D3C6AA">(publishedDate: </span><span style="color:#7FBBB3">LocalDate</span><span style="color:#D3C6AA">?): </span><span style="color:#7FBBB3">Result</span><span style="color:#E69875"> =</span><span style="color:#E67E80"> if</span><span style="color:#D3C6AA"> (runAttemptCount </span><span style="color:#E69875">+</span><span style="color:#D699B6"> 1</span><span style="color:#E69875"> &#x3C;</span><span style="color:#D3C6AA"> MAX_RETRIES) {</span></span>
+<span class="line"><span style="color:#D3C6AA">    Result.</span><span style="color:#A7C080">retry</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">} </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">    AppLogger.</span><span style="color:#A7C080">info</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#D3C6AA">        TAG,</span></span>
+<span class="line"><span style="color:#D3C6AA">        AppLogger.</span><span style="color:#A7C080">Event</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"worker_catch_up_give_up"</span><span style="color:#D3C6AA">, </span><span style="color:#A7C080">mapOf</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"date"</span><span style="color:#D3C6AA"> to </span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">$publishedDate</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">)),</span></span>
+<span class="line"><span style="color:#DBBC7F">        "Today's artwork is still not published; waiting for the next daily run"</span></span>
+<span class="line"><span style="color:#D3C6AA">    )</span></span>
+<span class="line"><span style="color:#D3C6AA">    Result.</span><span style="color:#A7C080">success</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>Re-phase only when that daily run came before 04:30. That is drift into the window before the publish, not a late publish. The catch-up does it, on attempt 0 only, and only while daily updates are on. Doing it inside the periodic run would cancel that run, because <code>CANCEL_AND_REENQUEUE</code> replaces the work that is executing.</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">private</span><span style="color:#E69875"> suspend</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> rephaseIfAsked</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#E67E80">    val</span><span style="color:#D3C6AA"> asked </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> runAttemptCount </span><span style="color:#E69875">==</span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> &#x26;&#x26;</span><span style="color:#D3C6AA"> inputData.</span><span style="color:#A7C080">getBoolean</span><span style="color:#D3C6AA">(KEY_REPHASE, </span><span style="color:#D699B6">false</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (asked </span><span style="color:#E69875">&#x26;&#x26;</span><span style="color:#D3C6AA"> dependencies.settings.schedulingEnabled.</span><span style="color:#A7C080">first</span><span style="color:#D3C6AA">()) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        dependencies.scheduler.</span><span style="color:#A7C080">rephaseDaily</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">        AppLogger.</span><span style="color:#A7C080">info</span><span style="color:#D3C6AA">(TAG, AppLogger.</span><span style="color:#A7C080">Event</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"worker_rephase"</span><span style="color:#D3C6AA">), </span><span style="color:#DBBC7F">"Re-phased the daily job after drift"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>rephaseDaily()</code> enqueues <code>daily_wallpaper</code> again with <code>CANCEL_AND_REENQUEUE</code> and a fresh delay to the next 04:30. The worker's &quot;now&quot; is its own injectable <code>Clock</code>. The delay is computed on the scheduler's clock. Both default to UTC.</p>
+<p>A tile tap or the first launch is user-initiated and schedules no catch-up. With daily updates off, nothing is scheduled and nothing is re-phased. <code>cancelDaily()</code> cancels a pending catch-up along with the periodic job.</p>
+<p>A daily run at 02:00 UTC, with yesterday already applied, schedules one catch-up at 150 minutes with re-phase set, and does not re-phase itself. The catch-up at 04:30 applies the new day and re-phases once. A catch-up that still sees yesterday retries, retries, then succeeds, with no further catch-up and the re-phase only on attempt 0. A run at 05:00 that finds a late publish waits 30 minutes and does not re-phase. A run at 04:35 that gets today's artwork schedules nothing. Two catch-up requests leave one pending. Re-phasing at 04:31 replaces the daily job with one whose delay is 23 hours 59 minutes.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong><code>initialDelay</code> applies to the first period only.</strong> In 2.12 that is <code>periodCount == 0</code>. A flex is added in that same case, as <code>initialDelay + (interval - flex)</code>, so an hour of flex lands an hour early.</li>
+<li><strong><code>UPDATE</code> will not move a periodic job that has already run.</strong> It keeps the enqueue time and the period count. Cancel and re-enqueue once, record that, then <code>KEEP</code>.</li>
+<li><strong>The next period is about 24 hours after the last run finished.</strong> Doze and constraints add more. The time of day drifts later, and it can wrap.</li>
+<li><strong>Re-enqueue periodic work from a different job.</strong> Doing it inside the run cancels that run. One unique one-time name, <code>REPLACE</code>, a bounded retry, and no further catch-up chained off the catch-up.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
