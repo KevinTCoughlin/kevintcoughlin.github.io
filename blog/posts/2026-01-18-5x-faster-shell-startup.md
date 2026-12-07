@@ -1,5 +1,7 @@
 ---
 published: 2026-01-18T19:22:33Z
+title: Faster zsh startup on macOS: 2.5s down to 0.47s
+description: A macOS zsh prompt took 2.5 seconds. Lazy-loading pyenv, nvs, SDKMAN and gcloud, and backgrounding the greeting, cut startup to 0.47s.
 tags:
   - macos
   - performance

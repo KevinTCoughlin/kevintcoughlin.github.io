@@ -1,6 +1,7 @@
 ---
 published: 2026-11-25T07:00:00Z
-description: Every generated track is proven drivable before a player sees it. A late track costs about four million physics ticks.
+title: Track solver a third faster, same answers
+description: A Rust racing-game track solver proves each generated track is drivable. It runs 36% faster, and the physics answers stay identical.
 tags:
   - performance
   - rust
