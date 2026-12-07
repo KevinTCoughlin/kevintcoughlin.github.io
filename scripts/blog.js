@@ -464,7 +464,7 @@ function page({
     <link rel="alternate" type="application/atom+xml" title="${escape(FEED_TITLE)}" href="${FEED_URL}" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 ${social}
@@ -627,6 +627,16 @@ ${social}
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -894,6 +904,16 @@ function removeEmptyDirs(dir) {
   if (readdirSync(dir).length === 0) rmSync(dir);
 }
 
+const GA_ID = 'G-05KMX1JGS4';
+const GA_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+
+function assertAnalytics(path, html) {
+  if (!path.endsWith('.html')) return;
+  if (!html.includes(GA_SRC) || !html.includes(`gtag('config', '${GA_ID}')`)) {
+    throw new Error(`${path}: missing GA4 tag ${GA_ID}`);
+  }
+}
+
 function assertPage(path, html) {
   if (!path.startsWith('blog/') || !path.endsWith('.html')) return;
   const isPost = path !== 'blog/index.html' && !path.startsWith('blog/tags/');
@@ -969,7 +989,10 @@ const outputs = new Map([
   ...tagGroups.map(([tag, tagged]) => [`blog/tags/${tag}/index.html`, tagPage(tag, tagged)]),
 ]);
 
-for (const [path, text] of outputs) assertPage(path, text);
+for (const [path, text] of outputs) {
+  assertAnalytics(path, text);
+  assertPage(path, text);
+}
 
 const unexpected = filesUnder('blog/tags').filter((path) => !outputs.has(path));
 
