@@ -4,11 +4,102 @@
   <id>https://kevintcoughlin.com/blog/</id>
   <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/"/>
   <link rel="self" type="application/atom+xml" href="https://kevintcoughlin.com/blog/feed.atom"/>
-  <updated>2026-12-07T16:00:00Z</updated>
+  <updated>2026-12-08T16:00:00Z</updated>
   <author>
     <name>Kevin T. Coughlin</name>
     <uri>https://kevintcoughlin.com/</uri>
   </author>
+  <entry>
+    <title>Game-side Perfetto traces from GDScript</title>
+    <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/game-side-perfetto-traces/"/>
+    <id>https://kevintcoughlin.com/blog/game-side-perfetto-traces/</id>
+    <published>2026-12-08T16:00:00Z</published>
+    <updated>2026-12-08T16:00:00Z</updated>
+    <category term="android"/>
+    <category term="gamedev"/>
+    <category term="performance"/>
+    <category term="tips"/>
+    <summary>godot-perfetto is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is 35bf3ba. There are no release binaries yet: you build the library yourself.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto&quot;&gt;godot-perfetto&lt;/a&gt; is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is &lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/commit/35bf3ba72b498e437b7a09b9f7321f78934c2665&quot;&gt;&lt;code&gt;35bf3ba&lt;/code&gt;&lt;/a&gt;. There are no release binaries yet: you build the library yourself.&lt;/p&gt;
+&lt;h2 id=&quot;the-engine-records-the-engine&quot;&gt;The engine records the engine&lt;/h2&gt;
+&lt;p&gt;Godot can be &lt;a href=&quot;https://docs.godotengine.org/en/stable/engine_details/development/profiling/perfetto.html&quot;&gt;built with Perfetto&lt;/a&gt;. From 4.7, Perfetto export templates are published with each stable release. Those record the engine's own &lt;code&gt;godot&lt;/code&gt; category and, in a slower &lt;code&gt;godot_scripting&lt;/code&gt; category, script execution. They need that template, they are documented for Android, and a script cannot add its own named slice, argument or counter.&lt;/p&gt;
+&lt;p&gt;I exported the demo on Godot's own Perfetto template (4.7.2, debug) and recorded it on a Pixel 10. The trace held the engine's &lt;code&gt;godot&lt;/code&gt; slices, 9,686 in six seconds, and the game's. With &lt;code&gt;godot_scripting&lt;/code&gt; enabled as well, it held 573,597 script-call slices. Those are the engine, and every script call.&lt;/p&gt;
+&lt;p&gt;This addon marks the events the game chooses. A system trace on Android puts them on the game's thread beside the scheduler, CPU frequency and the frame timeline, so a slow slice and what the phone was doing are on one screen at &lt;a href=&quot;https://ui.perfetto.dev&quot;&gt;ui.perfetto.dev&lt;/a&gt;. On a Perfetto template the two combine: &lt;code&gt;configs/android.pbtxt&lt;/code&gt; enables &lt;code&gt;game&lt;/code&gt; and &lt;code&gt;godot&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;a-few-lines-of-gdscript&quot;&gt;A few lines of GDScript&lt;/h2&gt;
+&lt;p&gt;The extension registers an engine singleton, &lt;code&gt;PerfettoTrace&lt;/code&gt;. There is no plugin to enable and no autoload.&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-gdscript&quot;&gt;PerfettoTrace.begin(&amp;quot;spawn_wave&amp;quot;, {&amp;quot;enemies&amp;quot;: 40})
+spawn_wave()
+PerfettoTrace.end()
+
+PerfettoTrace.counter(&amp;quot;enemies&amp;quot;, enemies.size())
+PerfettoTrace.instant(&amp;quot;checkpoint&amp;quot;, {&amp;quot;gate&amp;quot;: 3})
+
+
+func plan_route() -&amp;gt; void:
+    var _scope = PerfettoTrace.scope(&amp;quot;plan_route&amp;quot;)  # ends when the function returns
+    ...
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/pull/1&quot;&gt;godot-perfetto#1&lt;/a&gt; (&lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/commit/3310bd3d627aff58839145682073173cbcefa318&quot;&gt;&lt;code&gt;3310bd3&lt;/code&gt;&lt;/a&gt;) makes &lt;code&gt;scope()&lt;/code&gt; return a &lt;code&gt;PerfettoScope&lt;/code&gt; that ends the slice when the local is released, early returns included. While no session is recording it returns null and allocates nothing:&lt;/p&gt;
+&lt;pre tabindex=&quot;0&quot;&gt;&lt;code class=&quot;language-cpp&quot;&gt;&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;Ref&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&amp;#x3C;&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;PerfettoScope&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&gt;&lt;/span&gt;&lt;span style=&quot;color:#83C092&quot;&gt; PerfettoTrace&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;::&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;scope&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;const&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt; String&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; &amp;#x26;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;p_name,&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; const&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt; Dictionary&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; &amp;#x26;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;p_args)&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt; {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E67E80&quot;&gt;    if&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt; (&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;!&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;TRACE_EVENT_CATEGORY_ENABLED&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(&lt;/span&gt;&lt;span style=&quot;color:#DBBC7F&quot;&gt;&quot;game&quot;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;)) {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E67E80&quot;&gt;        return&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt; Ref&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&amp;#x3C;&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;PerfettoScope&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&gt;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;();&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;    }&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;    GP_BEGIN&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(&lt;/span&gt;&lt;span style=&quot;color:#DBBC7F&quot;&gt;&quot;game&quot;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;, p_name, p_args);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;    PerfettoScope&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; *&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;opened &lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;=&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt; memnew&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(PerfettoScope);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;    opened&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;-&gt;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;open &lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;=&lt;/span&gt;&lt;span style=&quot;color:#D699B6&quot;&gt; true&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E67E80&quot;&gt;    return&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt; Ref&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&amp;#x3C;&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;PerfettoScope&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;&gt;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(opened);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The same change adds &lt;code&gt;begin_on()&lt;/code&gt;, &lt;code&gt;end_on()&lt;/code&gt; and &lt;code&gt;instant_on()&lt;/code&gt;, a slice on a named track instead of the calling thread: a level load, a request, a match. &lt;code&gt;PerfettoMonitors&lt;/code&gt; samples Godot's performance monitors into &lt;code&gt;godot.*&lt;/code&gt; counter tracks while a session is recording.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;PerfettoTrace.category(name)&lt;/code&gt; returns a &lt;code&gt;PerfettoCategory&lt;/code&gt; with the same methods, in a category a session can record or leave out. That is &lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/pull/2&quot;&gt;godot-perfetto#2&lt;/a&gt; (&lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/commit/952b57b967a67f35acac6093dafeafdd4ae6fadb&quot;&gt;&lt;code&gt;952b57b&lt;/code&gt;&lt;/a&gt;). A recording still running when the game quits is written then.&lt;/p&gt;
+&lt;p&gt;Windows, macOS, iOS and the web have no library, and a script that names &lt;code&gt;PerfettoTrace&lt;/code&gt; does not compile there. &lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/pull/3&quot;&gt;godot-perfetto#3&lt;/a&gt; (&lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/commit/10d7829a4e4dd208d3d035237380700c6c0df3fd&quot;&gt;&lt;code&gt;10d7829&lt;/code&gt;&lt;/a&gt;) adds an autoload, &lt;code&gt;Trace&lt;/code&gt;, with the same methods. They call the library where it loaded and do nothing where it did not. That costs one more GDScript call per event.&lt;/p&gt;
+&lt;h2 id=&quot;what-an-event-costs&quot;&gt;What an event costs&lt;/h2&gt;
+&lt;p&gt;Measured from GDScript calling the singleton on Godot 4.7.2, in nanoseconds per &lt;code&gt;begin()&lt;/code&gt; + &lt;code&gt;end()&lt;/code&gt; pair unless the row says otherwise. Desktop is a Ryzen AI 7 PRO 350 (&lt;code&gt;tests/bench.gd&lt;/code&gt;, the range of three runs). The phone is a Pixel 10 (the demo's BENCH button, two runs that agreed within 3%).&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;&lt;th&gt;&lt;/th&gt;&lt;th align=&quot;right&quot;&gt;Desktop&lt;/th&gt;&lt;th align=&quot;right&quot;&gt;Pixel 10&lt;/th&gt;&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;No session recording&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;200 to 400&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;320&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;No session, as one &lt;code&gt;scope()&lt;/code&gt;&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;150 to 350&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;190&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recording&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;400 to 850&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;710&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recording, with two arguments&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;900 to 1650&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;2050&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recording, as one &lt;code&gt;scope()&lt;/code&gt;&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;750 to 1100&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;1360&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recording, &lt;code&gt;begin_on()&lt;/code&gt; + &lt;code&gt;end_on()&lt;/code&gt;&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;600 to 900&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;1280&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recording, in a named category&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;450 to 700&lt;/td&gt;&lt;td align=&quot;right&quot;&gt;780&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Most of the no-session cost is the GDScript calls themselves. Tens or hundreds of slices a frame are fine; one per entity in a loop of thousands is not.&lt;/p&gt;
+&lt;h2 id=&quot;clang-rejects-the-reference&quot;&gt;Clang rejects the reference&lt;/h2&gt;
+&lt;p&gt;The SDK's event macros tell a string literal from a &lt;code&gt;DynamicCategory&lt;/code&gt; by evaluating the category argument in a constant expression. clang (the NDK) accepts neither a reference nor a member there, so &lt;code&gt;PerfettoCategory&lt;/code&gt; hands the macro a copy. From &lt;code&gt;src/perfetto_trace.cpp&lt;/code&gt;:&lt;/p&gt;
+&lt;pre tabindex=&quot;0&quot;&gt;&lt;code class=&quot;language-cpp&quot;&gt;&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#859289;font-style:italic&quot;&gt;// Each method hands the SDK's macros a copy of the category. They evaluate&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#859289;font-style:italic&quot;&gt;// their argument in a constant expression to tell a literal from a&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#859289;font-style:italic&quot;&gt;// DynamicCategory, and clang accepts neither a reference nor a member there.&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;void&lt;/span&gt;&lt;span style=&quot;color:#83C092&quot;&gt; PerfettoCategory&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;::&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;begin&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;const&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt; String&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; &amp;#x26;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;p_name,&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; const&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt; Dictionary&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; &amp;#x26;&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;p_args)&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt; {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E67E80&quot;&gt;    if&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt; (&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;!&lt;/span&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;is_enabled&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;()) {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E67E80&quot;&gt;        return&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;    }&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#E69875&quot;&gt;    const&lt;/span&gt;&lt;span style=&quot;color:#83C092&quot;&gt; perfetto&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;::&lt;/span&gt;&lt;span style=&quot;color:#7FBBB3&quot;&gt;DynamicCategory&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt; named &lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt;=&lt;/span&gt;&lt;span style=&quot;color:#E69875&quot;&gt; *&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;category;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#A7C080&quot;&gt;    GP_BEGIN&lt;/span&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;(named, p_name, p_args);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;line&quot;&gt;&lt;span style=&quot;color:#D3C6AA&quot;&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;A named category's events cost about what &lt;code&gt;game&lt;/code&gt;'s do. On the Pixel 10 that row is 780 ns, against 710 ns for &lt;code&gt;game&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;godot-matched-the-slow-category&quot;&gt;&lt;code&gt;godot_*&lt;/code&gt; matched the slow category&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;configs/android.pbtxt&lt;/code&gt; enabled &lt;code&gt;godot_*&lt;/code&gt; so a Perfetto template's engine events would share the system trace. The pattern matched only &lt;code&gt;godot_scripting&lt;/code&gt;, the slow one, and missed &lt;code&gt;godot&lt;/code&gt;. I found it by exporting the demo on Godot's Perfetto template and recording on a Pixel 10. &lt;a href=&quot;https://github.com/KevinTCoughlin/godot-perfetto/pull/3&quot;&gt;#3&lt;/a&gt; enables the category the pattern skipped, and leaves &lt;code&gt;godot_scripting&lt;/code&gt; for a hunt through one function:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;      # On a Perfetto engine template, the engine's own events. Its
+      # &amp;quot;godot_scripting&amp;quot; category traces every script call and is slow:
+      # add it only to hunt one function.
+      enabled_categories: &amp;quot;godot&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The 9,686 slices are &lt;code&gt;godot&lt;/code&gt;. The 573,597 are &lt;code&gt;godot_scripting&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;what-i-would-repeat&quot;&gt;What I would repeat&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Name the slice.&lt;/strong&gt; The engine's &lt;code&gt;godot&lt;/code&gt; category on that Pixel 10 recording was 9,686 slices in six seconds, and &lt;code&gt;godot_scripting&lt;/code&gt; was 573,597 script calls. A slice the game names, such as &lt;code&gt;spawn_wave&lt;/code&gt;, is the one that sits on the game thread beside the scheduler.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Tens or hundreds of slices a frame.&lt;/strong&gt; On the Pixel 10 a recorded &lt;code&gt;begin()&lt;/code&gt; + &lt;code&gt;end()&lt;/code&gt; was 710 ns, 2050 ns with two arguments, and 320 ns with no session. A loop of thousands is a different budget.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Enable the category by the name it has.&lt;/strong&gt; &lt;code&gt;godot_*&lt;/code&gt; matched &lt;code&gt;godot_scripting&lt;/code&gt; and missed &lt;code&gt;godot&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Copy a &lt;code&gt;DynamicCategory&lt;/code&gt; into a local before the macro.&lt;/strong&gt; clang (the NDK) rejects a reference in the constant expression the Perfetto SDK macros evaluate.&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>Keep the sky between frames</title>
     <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/keep-the-sky-between-frames/"/>
