@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="JDK 25 can shrink object headers with -XX:+UseCompactObjectHeaders. On the Paper server that can cut the heap, and it can also move GC pauses and tick time." />
+    <meta name="description" content="JDK 25 UseCompactObjectHeaders can shrink a Paper Minecraft heap and shift GC pauses. Compare two copies of the world before enabling it." />
     <meta name="author" content="Kevin T. Coughlin" />
     <meta name="theme-color" content="#14211d" />
     <link rel="canonical" href="https://kevintcoughlin.com/blog/dont-flip-the-jvm-flag/" />
@@ -11,12 +11,12 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="Don't flip the JVM flag, measure it on a copy of the world" />
-    <meta property="og:description" content="JDK 25 can shrink object headers with -XX:+UseCompactObjectHeaders. On the Paper server that can cut the heap, and it can also move GC pauses and tick time." />
+    <meta property="og:title" content="Measure UseCompactObjectHeaders on a Paper world — Kevin Coughlin" />
+    <meta property="og:description" content="JDK 25 UseCompactObjectHeaders can shrink a Paper Minecraft heap and shift GC pauses. Compare two copies of the world before enabling it." />
     <meta property="og:url" content="https://kevintcoughlin.com/blog/dont-flip-the-jvm-flag/" />
     <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -33,11 +33,11 @@
     <meta property="article:tag" content="performance" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@kevintcoughlin" />
-    <meta name="twitter:title" content="Don't flip the JVM flag, measure it on a copy of the world" />
-    <meta name="twitter:description" content="JDK 25 can shrink object headers with -XX:+UseCompactObjectHeaders. On the Paper server that can cut the heap, and it can also move GC pauses and tick time." />
+    <meta name="twitter:title" content="Measure UseCompactObjectHeaders on a Paper world — Kevin Coughlin" />
+    <meta name="twitter:description" content="JDK 25 UseCompactObjectHeaders can shrink a Paper Minecraft heap and shift GC pauses. Compare two copies of the world before enabling it." />
     <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
-    <title>Don't flip the JVM flag, measure it on a copy of the world</title>
+    <title>Measure UseCompactObjectHeaders on a Paper world — Kevin Coughlin</title>
     <style>
       :root {
         color-scheme: dark;
@@ -196,6 +196,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -206,7 +216,7 @@
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": "Don't flip the JVM flag, measure it on a copy of the world",
-        "description": "JDK 25 can shrink object headers with -XX:+UseCompactObjectHeaders. On the Paper server that can cut the heap, and it can also move GC pauses and tick time.",
+        "description": "JDK 25 UseCompactObjectHeaders can shrink a Paper Minecraft heap and shift GC pauses. Compare two copies of the world before enabling it.",
         "image": "https://kevintcoughlin.com/og-image.png",
         "datePublished": "2026-11-25T17:20:00Z",
         "dateModified": "2026-11-25T17:20:00Z",

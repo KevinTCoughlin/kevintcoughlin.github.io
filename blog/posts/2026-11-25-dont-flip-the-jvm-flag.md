@@ -1,5 +1,7 @@
 ---
 published: 2026-11-25T17:20:00Z
+title: Measure UseCompactObjectHeaders on a Paper world
+description: JDK 25 UseCompactObjectHeaders can shrink a Paper Minecraft heap and shift GC pauses. Compare two copies of the world before enabling it.
 tags:
   - homelab
   - minecraft
