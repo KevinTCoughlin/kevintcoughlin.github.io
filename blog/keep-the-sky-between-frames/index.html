@@ -11,7 +11,7 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
@@ -197,15 +197,25 @@
         font-size: 0.85rem;
       }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <!-- Google tag (gtag.js). Production hosts only. -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      gtag('config', 'G-05KMX1JGS4');
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
     </script>
     <script
       defer
@@ -262,15 +272,15 @@
 <p>With the upload already at its floor, <code>render::road</code> was 23% of the Galaxy A16's GL thread, and <code>racer-prof</code> had the raster at about 0.88 ms of a 1.40 ms <code>process</code>. These are steps 1 and 2 of #69. I timed the parts on the desktop first (release, <code>sweep_and_hairpin</code>, a 180×390 buffer, 4000 frames):</p>
 <table>
 <thead>
-<tr><th>Part of a race frame</th><th>Time</th><th>Share</th></tr>
+<tr><th>Part of a race frame</th><th align="right">Time</th><th align="right">Share</th></tr>
 </thead>
 <tbody>
-<tr><td>Sky gradient + clouds</td><td>92 µs</td><td>57%</td></tr>
-<tr><td>Horizon backdrop (<code>scenery::backdrop</code>)</td><td>31 µs</td><td>19%</td></tr>
-<tr><td>HUD + touch pad</td><td>34 µs</td><td>21%</td></tr>
-<tr><td>Road rows (grass, kerbs, tarmac, lane dashes)</td><td>8 µs</td><td>5%</td></tr>
-<tr><td><code>RoadView::build</code></td><td>5 µs</td><td>3%</td></tr>
-<tr><td>Whole frame</td><td>162 µs</td><td></td></tr>
+<tr><td>Sky gradient + clouds</td><td align="right">92 µs</td><td align="right">57%</td></tr>
+<tr><td>Horizon backdrop (<code>scenery::backdrop</code>)</td><td align="right">31 µs</td><td align="right">19%</td></tr>
+<tr><td>HUD + touch pad</td><td align="right">34 µs</td><td align="right">21%</td></tr>
+<tr><td>Road rows (grass, kerbs, tarmac, lane dashes)</td><td align="right">8 µs</td><td align="right">5%</td></tr>
+<tr><td><code>RoadView::build</code></td><td align="right">5 µs</td><td align="right">3%</td></tr>
+<tr><td>Whole frame</td><td align="right">162 µs</td><td align="right"></td></tr>
 </tbody>
 </table>
 <p>The phone will differ in absolute terms, not much in shares. The split is the point. The sky's dithered gradient and the clouds were over half, the horizon's backdrop most of the rest, and the road's own rows about a twentieth. The clouds are the worst of it: <code>cloud_at</code> ran for every pixel of every cloud row, every frame. A probe of 240 racing frames found the sky's rows unchanged on a straight.</p>
