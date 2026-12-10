@@ -4,7 +4,7 @@
 
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "24"
+      "version": "26"
     },
     "ghcr.io/devcontainers-extra/features/bun:1": {},
     "ghcr.io/devcontainers/features/github-cli:1": {},
@@ -33,7 +33,6 @@
     }
   },
 
-  "onCreateCommand": "corepack enable",
   "postCreateCommand": "bun install --frozen-lockfile",
 
   "forwardPorts": [8080],
