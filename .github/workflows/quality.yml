@@ -94,10 +94,7 @@ jobs:
     # Run on weekly schedule + manual dispatch only. Catches devcontainer
     # rot (broken base image, missing tool, postCreate regression) without
     # paying the cost on every PR.
-    # head_ref is set only so this branch can run the job: the GitHub App
-    # token cannot create workflow_dispatch events (HTTP 403). Revert this
-    # clause after the smoke test on cursor/node-26-lts-6c6a finishes.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.head_ref == 'cursor/node-26-lts-6c6a'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
