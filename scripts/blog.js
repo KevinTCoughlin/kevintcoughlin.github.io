@@ -19,6 +19,7 @@
 // long for a search result. Optional `description` is the meta description
 // when the first paragraph is past ~160 characters. The heading stays the h1.
 
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as prettier from 'prettier';
@@ -32,6 +33,49 @@ const AUTHOR = 'Kevin T. Coughlin';
 const POSTS_DIR = 'blog/posts';
 // How many posts the homepage "Writing" section lists.
 const HOME_POSTS = 3;
+
+// GA4 collects only on the production hosts. The measurement id stays in every
+// page (blog:check requires it), but gtag.js is inserted at runtime so
+// localhost, 127.0.0.1, *.pages.dev, and Lighthouse never request it.
+// www is a proxied CNAME to the same GitHub Pages site as the apex.
+const GA_ID = 'G-05KMX1JGS4';
+const GA_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+// Exact text between <script> and </script>, including the leading newline and
+// the indentation of the closing tag. Browsers hash these bytes for CSP.
+const GA_INLINE = `
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', '${GA_ID}');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = '${GA_SRC}';
+        document.head.appendChild(s);
+      })();
+    `;
+const GA_HASH = 'sha256-' + createHash('sha256').update(GA_INLINE).digest('base64');
+const GA_SNIPPET = `    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>${GA_INLINE}</script>`;
+
+// Replace whatever sha256 the CSP still has with the hash of the bootstrap
+// that is actually in this document (Prettier may rewrap the homepage).
+function stampAnalyticsHash(html) {
+  const match = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
+  if (!match) throw new Error('GA inline bootstrap not found');
+  const hash = 'sha256-' + createHash('sha256').update(match[1]).digest('base64');
+  if (!/sha256-[A-Za-z0-9+/]+={0,2}/.test(html)) throw new Error('CSP sha256 source missing');
+  const next = html.replace(/sha256-[A-Za-z0-9+/]+={0,2}/, hash);
+  if (!next.includes(`'${hash}'`)) throw new Error('CSP hash was not written');
+  return next;
+}
 
 const escape = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -451,7 +495,7 @@ function page({
     tags,
   });
   const structured = jsonLd ? `\n${jsonLdScript(jsonLd)}` : '';
-  return `<!doctype html>
+  return stampAnalyticsHash(`<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -464,7 +508,7 @@ function page({
     <link rel="alternate" type="application/atom+xml" title="${escape(FEED_TITLE)}" href="${FEED_URL}" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com '${GA_HASH}'; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 ${social}
@@ -627,16 +671,7 @@ ${social}
         font-size: 0.85rem;
       }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      gtag('config', 'G-05KMX1JGS4');
-    </script>
+${GA_SNIPPET}
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -658,7 +693,7 @@ ${main}
     </footer>
   </body>
 </html>
-`;
+`);
 }
 
 const countLabel = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -855,9 +890,21 @@ async function homePage(posts) {
     )
     .join('\n');
   const html = splice('index.html', 'blog:latest', items);
+  let foundAnalytics = false;
+  const withAnalytics = html.replace(
+    /[ \t]*<!-- Google tag \(gtag\.js\)[\s\S]*?(?=[ \t]*<script src="\/bauhaus\.js")/,
+    () => {
+      foundAnalytics = true;
+      return `${GA_SNIPPET}\n`;
+    }
+  );
+  if (!foundAnalytics) throw new Error('index.html: missing Google tag block');
   // index.html is Prettier-checked in CI, so emit it already formatted.
+  // Stamp the CSP hash after Prettier in case it rewraps the bootstrap.
   const options = await prettier.resolveConfig('index.html');
-  return prettier.format(html, { ...options, filepath: 'index.html' });
+  return stampAnalyticsHash(
+    await prettier.format(withAnalytics, { ...options, filepath: 'index.html' })
+  );
 }
 
 function sitemap(posts, tagGroups) {
@@ -904,13 +951,24 @@ function removeEmptyDirs(dir) {
   if (readdirSync(dir).length === 0) rmSync(dir);
 }
 
-const GA_ID = 'G-05KMX1JGS4';
-const GA_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-
 function assertAnalytics(path, html) {
   if (!path.endsWith('.html')) return;
   if (!html.includes(GA_SRC) || !html.includes(`gtag('config', '${GA_ID}')`)) {
     throw new Error(`${path}: missing GA4 tag ${GA_ID}`);
+  }
+  if (html.includes(`<script async src="${GA_SRC}">`)) {
+    throw new Error(`${path}: GA4 script loads before the production-host check`);
+  }
+  for (const host of ['kevintcoughlin.com', 'www.kevintcoughlin.com']) {
+    if (!html.includes(`location.hostname === '${host}'`)) {
+      throw new Error(`${path}: GA4 tag is not limited to ${host}`);
+    }
+  }
+  const inline = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
+  if (!inline) throw new Error(`${path}: missing GA bootstrap`);
+  const hash = 'sha256-' + createHash('sha256').update(inline[1]).digest('base64');
+  if (!html.includes(`'${hash}'`)) {
+    throw new Error(`${path}: CSP hash does not match the GA bootstrap`);
   }
 }
 
