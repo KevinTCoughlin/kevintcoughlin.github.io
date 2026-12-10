@@ -66,6 +66,12 @@ tags:
   Tags render on the post and the blog index, link to `blog/tags/<tag>/`,
   and are `<category term="...">` entries in the Atom feed.
 - `published` never moves. Bump `updated` only for a significant edit.
+- Dates need a `T` and an explicit `Z` or `±HH:MM` offset
+  (`2026-01-18T19:22:33Z`). A bare `YYYY-MM-DD` means midnight UTC. A time
+  with no offset is an error, so output never depends on the machine's time zone.
+- The slug is the file name minus the date and `.md`: lowercase words, digits,
+  and hyphens, unique across posts, and not `posts` or `tags`. Renaming or
+  deleting a post removes its old page on the next `bun run blog`.
 
 ## Commands
 
