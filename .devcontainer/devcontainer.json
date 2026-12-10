@@ -33,7 +33,6 @@
     }
   },
 
-  "onCreateCommand": "corepack enable",
   "postCreateCommand": "bun install --frozen-lockfile",
 
   "forwardPorts": [8080],
