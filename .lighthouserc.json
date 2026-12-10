@@ -4,7 +4,13 @@
       "staticDistDir": "./_site",
       "numberOfRuns": 3,
       "settings": {
-        "preset": "desktop"
+        "preset": "desktop",
+        "blockedUrlPatterns": [
+          "*googletagmanager.com*",
+          "*google-analytics.com*",
+          "*analytics.google.com*",
+          "*google.com/g/collect*"
+        ]
       }
     },
     "assert": {
