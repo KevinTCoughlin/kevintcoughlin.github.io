@@ -232,6 +232,27 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "A save that could not be read is not a missing save",
+            "url": "https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/",
+            "datePublished": "2026-12-09T18:00:00Z",
+            "dateModified": "2026-12-09T18:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
+            "headline": "Game-side Perfetto traces from GDScript",
+            "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/",
+            "datePublished": "2026-12-08T16:00:00Z",
+            "dateModified": "2026-12-08T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
+            "headline": "Keep the sky between frames",
+            "url": "https://kevintcoughlin.com/blog/keep-the-sky-between-frames/",
+            "datePublished": "2026-12-07T16:00:00Z",
+            "dateModified": "2026-12-07T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "The bytes were never the cost",
             "url": "https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/",
             "datePublished": "2026-12-06T16:00:00Z",
@@ -268,35 +289,53 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 5,
+          "numberOfItems": 8,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "A save that could not be read is not a missing save",
+              "url": "https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Game-side Perfetto traces from GDScript",
+              "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Keep the sky between frames",
+              "url": "https://kevintcoughlin.com/blog/keep-the-sky-between-frames/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
               "name": "The bytes were never the cost",
               "url": "https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 5,
               "name": "OS.create_process returned a PID for a missing binary",
               "url": "https://kevintcoughlin.com/blog/godot-create-process-pid/"
             },
             {
               "@type": "ListItem",
-              "position": 3,
+              "position": 6,
               "name": "A gamemoded restart dropped the GameMode hold",
               "url": "https://kevintcoughlin.com/blog/gamemoded-restart-drops-the-hold/"
             },
             {
               "@type": "ListItem",
-              "position": 4,
+              "position": 7,
               "name": "A mouse battery with no scope was the computer's battery",
               "url": "https://kevintcoughlin.com/blog/unset-scope-mouse-battery/"
             },
             {
               "@type": "ListItem",
-              "position": 5,
+              "position": 8,
               "name": "The third draft card was pause, and the shell reserve could wrap",
               "url": "https://kevintcoughlin.com/blog/saltline-button-and-overflow/"
             }
@@ -312,8 +351,40 @@
     </header>
     <main class="shell">
       <h1>gamedev</h1>
-      <p class="meta">5 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">8 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-09T18:00:00Z">December 9, 2026</time>
+          <h2><a href="/blog/saltline-unreadable-save-is-not-missing/">A save that could not be read is not a missing save</a></h2>
+          <p>In Salt Line, a file save::read could not read came back as None, the same as a file that was not there. The next write replaced it.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/gamedev/" aria-current="page">gamedev</a></li>
+            <li><a href="/blog/tags/rust/">rust</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
+        <li>
+          <time datetime="2026-12-08T16:00:00Z">December 8, 2026</time>
+          <h2><a href="/blog/game-side-perfetto-traces/">Game-side Perfetto traces from GDScript</a></h2>
+          <p>godot-perfetto is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is 35bf3ba. There are no release binaries yet: you build the library yourself.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/android/">android</a></li>
+            <li><a href="/blog/tags/gamedev/" aria-current="page">gamedev</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
+        <li>
+          <time datetime="2026-12-07T16:00:00Z">December 7, 2026</time>
+          <h2><a href="/blog/keep-the-sky-between-frames/">Keep the sky between frames</a></h2>
+          <p>Most of a race frame in Racer was the sky, the clouds and the backdrop. None of that depends on where the car is. The change is racer#71 (a316dae).</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/gamedev/" aria-current="page">gamedev</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+            <li><a href="/blog/tags/rust/">rust</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-12-06T16:00:00Z">December 6, 2026</time>
           <h2><a href="/blog/saltline-the-bytes-were-never-the-cost/">The bytes were never the cost</a></h2>

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ShoutKit used 4% over 36 minutes with the screen locked. It decoded at 44.1 kHz on a 48 kHz route, so every callback resampled. Energy is unmeasured." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The player decoded at 44.1 on a 48 kHz route — Kevin Coughlin" />
+    <meta property="og:description" content="ShoutKit used 4% over 36 minutes with the screen locked. It decoded at 44.1 kHz on a 48 kHz route, so every callback resampled. Energy is unmeasured." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-09T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-09T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="audio" />
+    <meta property="article:tag" content="ios" />
+    <meta property="article:tag" content="performance" />
+    <meta property="article:tag" content="swift" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="The player decoded at 44.1 on a 48 kHz route — Kevin Coughlin" />
+    <meta name="twitter:description" content="ShoutKit used 4% over 36 minutes with the screen locked. It decoded at 44.1 kHz on a 48 kHz route, so every callback resampled. Energy is unmeasured." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>The player decoded at 44.1 on a 48 kHz route — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "The player decoded at 44.1 on a 48 kHz route",
+        "description": "ShoutKit used 4% over 36 minutes with the screen locked. It decoded at 44.1 kHz on a 48 kHz route, so every callback resampled. Energy is unmeasured.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-09T16:00:00Z",
+        "dateModified": "2026-12-09T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>The player decoded at 44.1 on a 48 kHz route</h1>
+        <time datetime="2026-12-09T16:00:00Z">December 9, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/audio/">audio</a></li>
+          <li><a href="/blog/tags/ios/">ios</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+          <li><a href="/blog/tags/swift/">swift</a></li>
+        </ul>
+<p>Settings &gt; Battery on Dec 5, 2026 showed <a href="https://github.com/cascadiacollections/shoutkit">ShoutKit</a> at 4% over 36 minutes, 0 minutes on screen and 36 minutes in the background, and the phone was hot. One live station was playing with the screen locked. Those listens were almost entirely the Opie and Anthony stream. <a href="https://github.com/cascadiacollections/shoutkit/pull/307">shoutkit#307</a> (<a href="https://github.com/cascadiacollections/shoutkit/commit/4a71347d98db3466c6ef693a1bc33ec008de774a"><code>4a71347</code></a>) builds the player at the route's sample rate, asks for a 40 ms IO buffer, detaches a flat equalizer, and stops a 1 Hz countdown while the app is backgrounded. That environment could not measure energy. The on-device comparison is still to come.</p>
+<h2 id="what-that-stream-was">What that stream was</h2>
+<p>The player uses <code>https://stream.zeno.fm/5pvcfhqnclquv</code>. Opening it the way playback does (<code>Icy-MetaData: 1</code>, follow redirects) does one 302 onto a signed <code>stream-175.surfernetwork.com</code> URL. <code>Content-Type</code> is <code>audio/aac</code>. A stripped capture and the ADTS header agree: AAC-LC (ADTS profile 1), 44100 Hz (<code>sample_rate_index</code> 4), stereo. <code>icy-br</code> is 64. ffprobe reported about 67 kbps, and the socket read at about 76 kbps. There is no playlist.</p>
+<p><code>icy-metaint</code> is 16000, a slot about every 2 seconds. In about 85 seconds there were 44 slots, 43 of them a zero-length byte. One block carried <code>StreamTitle='Opie &amp; Anthony - 2009-08-20 Worst Of with Bill Burr'</code>. The demuxer does not callback on a zero-length byte, so that capture woke the app for metadata once. The signed URL's query is a JWT with a 60-second expiry. The socket was still streaming at 75 seconds, when the capture stopped. ShoutKit keeps the zeno.fm URL, so a later reconnect asks zeno for a fresh token.</p>
+<p>The stream is AAC-LC at 44.1 kHz. The capture had one redirect, one title, and no drop.</p>
+<h2 id="playsourceformat-ignores-format"><code>play(source:format:)</code> ignores <code>format</code></h2>
+<p><a href="https://github.com/dimitris-c/AudioStreaming">AudioStreaming</a> 1.4.6, the release ShoutKit pins, builds the player's output format once from <code>AudioPlayerConfiguration.outputSampleRate</code>. <code>AudioPlayer()</code> uses <code>.default</code>, 44.1 kHz. <code>play(source:format:)</code> ignores <code>format</code>. The engine constructed <code>AudioPlayer()</code> and passed a 44.1 kHz <code>streamOutputFormat()</code>. The iPhone route runs at 48 kHz, and the engine renders manually, so the output unit resampled 44.1 to 48 on every hardware callback for the whole session.</p>
+<p>The pull request cites upstream's note on <a href="https://github.com/dimitris-c/AudioStreaming/pull/146">AudioStreaming#146</a>: a 48 kHz route resamples again in the output unit, and a 48 kHz source is converted down and then back up. This station is already 44.1 kHz, so the extra conversion was the output unit's 44.1 to 48.</p>
+<p>The player is now built at 44.1, 48, or 96 kHz, whichever <code>AVAudioSession.sampleRate</code> reports within 1 Hz after the session is active. 0, the value before activation, and a voice rate stay at 44.1:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> fallbackSampleRate: </span><span style="color:#7FBBB3">Double</span><span style="color:#E69875"> =</span><span style="color:#D699B6"> 44_100</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">private</span><span style="color:#E69875"> static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> supportedSampleRates: [</span><span style="color:#7FBBB3">Double</span><span style="color:#D3C6AA">] </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> [</span><span style="color:#D699B6">44_100</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">48_000</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">96_000</span><span style="color:#D3C6AA">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> outputSampleRate</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">matching</span><span style="color:#D3C6AA"> hardwareSampleRate: </span><span style="color:#7FBBB3">Double</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">-></span><span style="color:#7FBBB3"> Double</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    for</span><span style="color:#D3C6AA"> rate </span><span style="color:#E67E80">in</span><span style="color:#D3C6AA"> supportedSampleRates </span><span style="color:#E67E80">where</span><span style="color:#A7C080"> abs</span><span style="color:#D3C6AA">(rate </span><span style="color:#E69875">-</span><span style="color:#D3C6AA"> hardwareSampleRate) </span><span style="color:#E69875">&#x3C;</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D3C6AA"> rate</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D3C6AA"> fallbackSampleRate</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The comment on <code>supportedSampleRates</code> names 8, 16, and 32 kHz as voice rates to leave alone. Matching one would throw away a music stream's highs, and the playback category does not stay there. <code>PlaybackRenderFormatTests</code> adopts 44.1, 48, and 96 kHz, treats 47999.4 Hz as 48 kHz, and leaves 0, 16 kHz, 8 kHz, and -1 at 44.1.</p>
+<p><code>activateAndAdoptRoute()</code> calls <code>setActive</code>, then replaces the player when the route's rate differs, before audio starts. <code>sampleRate</code> is 0 until activation. A same-rate resume still calls <code>player.resume()</code>, which acts only when AudioStreaming's state is <code>.paused</code>. A resume whose route rate changed installs a new player. That player is not paused, so <code>resume()</code> calls <code>replayCurrentStream()</code> and rejoins. A route change during playback does not rebuild. <code>adoptActiveRouteSampleRate()</code> says that would cut a stream already playing on the new route. The mismatch lasts until the next start, resume, or rejoin.</p>
+<p>The format is still passed, at the player's rate, so the two cannot drift if a later release starts reading the argument:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// The format passed to `play(source:)`. AudioStreaming 1.4.6 ignores it and</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// decodes to the player's own rate; it is still passed at that same rate</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// so the two cannot drift if a later release starts reading it again.</span></span>
+<span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> streamOutputFormat</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">sampleRate</span><span style="color:#D3C6AA">: </span><span style="color:#7FBBB3">Double</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">-></span><span style="color:#D3C6AA"> AVAudioFormat {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // Force-unwrap is safe: a fixed, standard PCM layout.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // swiftlint:disable:next force_unwrapping</span></span>
+<span class="line"><span style="color:#D3C6AA">    AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: </span><span style="color:#D699B6">2</span><span style="color:#D3C6AA">, interleaved: </span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">)</span><span style="color:#E69875">!</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">let</span><span style="color:#D3C6AA"> format </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> Self.streamOutputFormat(sampleRate: playerOutputSampleRate)</span></span>
+<span class="line"><span style="color:#D3C6AA">player.play(source: source, entryId: url.absoluteString, format: format)</span></span></code></pre>
+<p>For this station one conversion remains. The source is 44.1 kHz and the route is 48 kHz. Before, the decoder emitted 44.1 and the output unit resampled on every callback. After, the player is built at the route rate, so the converter does 44.1 to 48 as AAC frames arrive and the output unit does not. Forcing the session to 44.1, so this stream needed no resample, was left alone. The built-in route often stays at 48 kHz, a 48 kHz station would then pay the conversion, and the measurement would be comparing something else.</p>
+<p><code>playerConfiguration(outputSampleRate:)</code> spells the configuration out. The public initializer defaults <code>enableLogs</code> to <code>true</code>, which is not <code>AudioPlayerConfiguration.default</code>. Setting only the rate would turn the library's logger on. The configuration passes <code>enableLogs: false</code> and <code>bufferSizeInSeconds: 10</code>, with <code>outputSampleRate</code> set.</p>
+<h2 id="40-ms-before-the-first-setactive">40 ms, before the first <code>setActive</code></h2>
+<p><code>setPreferredIOBufferDuration</code> was never called. It is now <code>0.04</code>, from <code>configureSession</code> on launch and on a media-services reset, before the first <code>setActive</code>. It is not set again on resume. Setting it on an active session can reconfigure the hardware.</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> preferredIOBufferDuration: TimeInterval </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 0.04</span></span></code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">try</span><span style="color:#D3C6AA"> session.setPreferredIOBufferDuration(PlaybackRenderFormat.preferredIOBufferDuration)</span></span></code></pre>
+<p>40 ms is about 1920 frames at 48 kHz and 3840 at 96 kHz, under AudioStreaming's 8192-frame render slice. The system default is often about 5–23 ms. The route may clamp the preference. A failure leaves the route's own buffer. A later route change can restore a shorter buffer until the session is configured again. The test checks that 44.1, 48, and 96 kHz times 0.04 seconds fit in 8192 frames and ask for more than 1024.</p>
+<h2 id="normal-left-five-biquads-in-the-graph">Normal left five biquads in the graph</h2>
+<p><code>reattachEqualizerIfNeeded()</code> already skips <code>.normal</code>. <code>setEqualizerPreset(.normal)</code> attached an <code>AVAudioUnitEQ</code> and zeroed the bands. A 0 dB parametric EQ still runs five biquads on every render slice until the next player rebuild. The default is Normal, and the first <code>start()</code> already rebuilds without the node, so a listener who never leaves Normal was not paying this during playback. Selecting Normal after another preset was. <code>.normal</code> now detaches it:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">guard</span><span style="color:#D3C6AA"> preset </span><span style="color:#E69875">!=</span><span style="color:#D3C6AA"> .normal </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">    detachEqualizer()</span></span>
+<span class="line"><span style="color:#E67E80">    return</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<h2 id="a-1-hz-countdown-behind-the-lock-screen">A 1 Hz countdown behind the lock screen</h2>
+<p>The sleep-timer <code>TimelineView(.periodic(from: .now, by: 1))</code> was mounted whenever the timer was running, including with the scene backgrounded. <code>SleepTimer</code>'s task is what pauses playback. The timeline is the label. It is mounted only while the timer is running and <code>scenePhase == .active</code>:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">if</span><span style="color:#D3C6AA"> isTimerActive, scenePhase </span><span style="color:#E69875">==</span><span style="color:#D3C6AA"> .active {</span></span>
+<span class="line"><span style="color:#D3C6AA">    TimelineView(.periodic(from: .now, by: </span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">)) { timeline </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#D3C6AA">        content(timeline.date)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">} </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">    content(.now)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>Backgrounded, the label stays on the last date and the timeline is not in the hierarchy.</p>
+<h2 id="checked-and-set-aside">Checked, and set aside</h2>
+<p>These already stop, or never start, while the screen is locked:</p>
+<ul>
+<li><code>LiveAudioLevelsView</code> meters only while <code>isActive &amp;&amp; scenePhase == .active</code>. Cancelling that task removes the mixer tap. The DFT is an on-screen cost.</li>
+<li>The playing indicator's timeline already pauses when <code>scenePhase != .active</code>.</li>
+<li>Now Playing updates on a track change and a playback-state change. Nothing writes elapsed time on a timer. Lock-screen artwork is one fetch per URL.</li>
+<li>Album art is one lookup per track. ICY metadata arrives in the stream. On this station the title arrived once.</li>
+<li>Watch connectivity sends one application context when a station is chosen. There is no analytics SDK. MetricKit delivers about once a day. <code>enableLogs</code> stays <code>false</code>. <code>DebugResourceMonitor</code> is debug-only.</li>
+<li>The widget heartbeat is a file write every five minutes and does not reload the widget.</li>
+<li>The PCM ring is already 10 seconds. A live station sends at realtime, so a larger buffer does not let the radio sleep. The request is already <code>networkServiceType = .avStreaming</code>. Reconnects run after a failure. This stream did not drop in the 75-second capture.</li>
+<li>Spatial audio and head tracking stay off unless the listener turns them on.</li>
+</ul>
+<h2 id="still-to-measure">Still to measure</h2>
+<p><code>PlaybackRenderFormatTests</code> runs in the existing simulator plan. It covers the rate choice and the 40 ms buffer. It does not measure energy. The pull request's on-device item is unchecked: this station, the route from the hot session, Low Power Mode off, screen locked, 30 minutes, against <code>main</code>, with the Energy gauge, Instruments, and Settings &gt; Battery. I have no before-and-after battery or CPU number. The changelog line that background listening should warm the phone less is the intended effect.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>Look at the real-time render callback.</strong> The work on every hardware callback was a 44.1 to 48 resample. The IO period was whatever the route picked, often about 5–23 ms, until <code>configureSession</code> asked for 40 ms.</li>
+<li><strong>Check that the library uses the format you pass.</strong> AudioStreaming 1.4.6 ignores <code>play(source:format:)</code>. The rate is <code>outputSampleRate</code>, fixed when the player is built. 1.4.6 already had that field. This app was still calling <code>AudioPlayer()</code>, which decodes at 44.1 kHz.</li>
+<li><strong>A 0 dB parametric EQ still runs.</strong> Five biquads stay on the render thread until the node is detached.</li>
+<li><strong>A mounted 1 Hz timeline ticks while backgrounded.</strong> The sleep timer's task pauses playback. The countdown label does not have to.</li>
+<li><strong>Leave the saving unmeasured until a device says so.</strong> The mechanism is in <a href="https://github.com/cascadiacollections/shoutkit/commit/4a71347d98db3466c6ef693a1bc33ec008de774a"><code>4a71347</code></a>. The 30 minute locked listen in <a href="https://github.com/cascadiacollections/shoutkit/pull/307">shoutkit#307</a> has not been run.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>

@@ -27,9 +27,9 @@
   },
   "homepage": "https://kevintcoughlin.com",
   "devDependencies": {
-    "@html-eslint/eslint-plugin": "^0.68.0",
-    "@html-eslint/parser": "^0.68.0",
-    "eslint": "^10.15.0",
+    "@html-eslint/eslint-plugin": "^0.69.0",
+    "@html-eslint/parser": "^0.69.0",
+    "eslint": "^10.16.0",
     "http-server": "^14.1.1",
     "prettier": "^3.10.1",
     "shiki": "^4.6.0"
