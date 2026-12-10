@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Every generated track is proven drivable before a player sees it. A late track costs about four million physics ticks." />
+    <meta name="description" content="A Rust racing-game track solver proves each generated track is drivable. It runs 36% faster, and the physics answers stay identical." />
     <meta name="author" content="Kevin T. Coughlin" />
     <meta name="theme-color" content="#14211d" />
     <link rel="canonical" href="https://kevintcoughlin.com/blog/track-solver-a-third-faster-same-answers/" />
@@ -11,12 +11,12 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="I Made My Track Solver a Third Faster Without Changing One Answer" />
-    <meta property="og:description" content="Every generated track is proven drivable before a player sees it. A late track costs about four million physics ticks." />
+    <meta property="og:title" content="Track solver a third faster, same answers — Kevin Coughlin" />
+    <meta property="og:description" content="A Rust racing-game track solver proves each generated track is drivable. It runs 36% faster, and the physics answers stay identical." />
     <meta property="og:url" content="https://kevintcoughlin.com/blog/track-solver-a-third-faster-same-answers/" />
     <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -32,11 +32,11 @@
     <meta property="article:tag" content="rust" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@kevintcoughlin" />
-    <meta name="twitter:title" content="I Made My Track Solver a Third Faster Without Changing One Answer" />
-    <meta name="twitter:description" content="Every generated track is proven drivable before a player sees it. A late track costs about four million physics ticks." />
+    <meta name="twitter:title" content="Track solver a third faster, same answers — Kevin Coughlin" />
+    <meta name="twitter:description" content="A Rust racing-game track solver proves each generated track is drivable. It runs 36% faster, and the physics answers stay identical." />
     <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
-    <title>I Made My Track Solver a Third Faster Without Changing One Answer</title>
+    <title>Track solver a third faster, same answers — Kevin Coughlin</title>
     <style>
       :root {
         color-scheme: dark;
@@ -195,6 +195,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -205,7 +215,7 @@
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": "I Made My Track Solver a Third Faster Without Changing One Answer",
-        "description": "Every generated track is proven drivable before a player sees it. A late track costs about four million physics ticks.",
+        "description": "A Rust racing-game track solver proves each generated track is drivable. It runs 36% faster, and the physics answers stay identical.",
         "image": "https://kevintcoughlin.com/og-image.png",
         "datePublished": "2026-11-25T07:00:00Z",
         "dateModified": "2026-11-25T07:00:00Z",

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="The server-health check treated Bedrock as down on every run while Java stayed up. NetherNet on TCP 19132 answers HTTP 404, and that 404 is the port being up." />
+    <meta name="description" content="Geyser on NetherNet answers HTTP 404 on TCP 19132, and that 404 means Bedrock is up. A RakNet ping on UDP 19132 never comes back." />
     <meta name="author" content="Kevin T. Coughlin" />
     <meta name="theme-color" content="#14211d" />
     <link rel="canonical" href="https://kevintcoughlin.com/blog/nethernet-404-means-bedrock-is-up/" />
@@ -11,12 +11,12 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="A 404 from NetherNet meant Bedrock was up — Kevin Coughlin" />
-    <meta property="og:description" content="The server-health check treated Bedrock as down on every run while Java stayed up. NetherNet on TCP 19132 answers HTTP 404, and that 404 is the port being up." />
+    <meta property="og:title" content="NetherNet HTTP 404 means Minecraft Bedrock is up — Kevin Coughlin" />
+    <meta property="og:description" content="Geyser on NetherNet answers HTTP 404 on TCP 19132, and that 404 means Bedrock is up. A RakNet ping on UDP 19132 never comes back." />
     <meta property="og:url" content="https://kevintcoughlin.com/blog/nethernet-404-means-bedrock-is-up/" />
     <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -33,11 +33,11 @@
     <meta property="article:tag" content="tips" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@kevintcoughlin" />
-    <meta name="twitter:title" content="A 404 from NetherNet meant Bedrock was up — Kevin Coughlin" />
-    <meta name="twitter:description" content="The server-health check treated Bedrock as down on every run while Java stayed up. NetherNet on TCP 19132 answers HTTP 404, and that 404 is the port being up." />
+    <meta name="twitter:title" content="NetherNet HTTP 404 means Minecraft Bedrock is up — Kevin Coughlin" />
+    <meta name="twitter:description" content="Geyser on NetherNet answers HTTP 404 on TCP 19132, and that 404 means Bedrock is up. A RakNet ping on UDP 19132 never comes back." />
     <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
-    <title>A 404 from NetherNet meant Bedrock was up — Kevin Coughlin</title>
+    <title>NetherNet HTTP 404 means Minecraft Bedrock is up — Kevin Coughlin</title>
     <style>
       :root {
         color-scheme: dark;
@@ -196,6 +196,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -206,7 +216,7 @@
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": "A 404 from NetherNet meant Bedrock was up",
-        "description": "The server-health check treated Bedrock as down on every run while Java stayed up. NetherNet on TCP 19132 answers HTTP 404, and that 404 is the port being up.",
+        "description": "Geyser on NetherNet answers HTTP 404 on TCP 19132, and that 404 means Bedrock is up. A RakNet ping on UDP 19132 never comes back.",
         "image": "https://kevintcoughlin.com/og-image.png",
         "datePublished": "2026-11-28T16:00:00Z",
         "dateModified": "2026-11-28T16:00:00Z",

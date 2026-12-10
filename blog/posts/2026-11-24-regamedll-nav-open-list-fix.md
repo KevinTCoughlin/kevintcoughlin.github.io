@@ -1,5 +1,7 @@
 ---
 published: 2026-11-24T16:18:32Z
+title: ReGameDLL nav crash: uninitialized open-list marker
+description: ReGameDLL SIGSEGV in CNavArea::UpdateOnOpenList() comes from three fields Initialize() never sets. A leftover marker makes a new nav area look open.
 tags:
   - containers
   - tips

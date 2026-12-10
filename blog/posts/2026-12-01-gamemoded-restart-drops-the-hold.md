@@ -1,5 +1,7 @@
 ---
 published: 2026-12-01T16:00:00Z
+title: gamemoded restart drops the GameMode hold
+description: gamemoded, not the XDG portal, holds Godot GameMode registrations. After a restart, request_game_mode() still returned true and the hold was gone.
 tags:
   - gamedev
   - tips

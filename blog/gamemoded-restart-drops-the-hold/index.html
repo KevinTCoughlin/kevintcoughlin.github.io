@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="In godot-xdg-portals, gamemoded, not the portal, holds GameMode registrations. A daemon restart dropped them, and request_game_mode() still returned true." />
+    <meta name="description" content="gamemoded, not the XDG portal, holds Godot GameMode registrations. After a restart, request_game_mode() still returned true and the hold was gone." />
     <meta name="author" content="Kevin T. Coughlin" />
     <meta name="theme-color" content="#14211d" />
     <link rel="canonical" href="https://kevintcoughlin.com/blog/gamemoded-restart-drops-the-hold/" />
@@ -11,12 +11,12 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="A gamemoded restart dropped the GameMode hold — Kevin Coughlin" />
-    <meta property="og:description" content="In godot-xdg-portals, gamemoded, not the portal, holds GameMode registrations. A daemon restart dropped them, and request_game_mode() still returned true." />
+    <meta property="og:title" content="gamemoded restart drops the GameMode hold — Kevin Coughlin" />
+    <meta property="og:description" content="gamemoded, not the XDG portal, holds Godot GameMode registrations. After a restart, request_game_mode() still returned true and the hold was gone." />
     <meta property="og:url" content="https://kevintcoughlin.com/blog/gamemoded-restart-drops-the-hold/" />
     <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -32,11 +32,11 @@
     <meta property="article:tag" content="tips" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@kevintcoughlin" />
-    <meta name="twitter:title" content="A gamemoded restart dropped the GameMode hold — Kevin Coughlin" />
-    <meta name="twitter:description" content="In godot-xdg-portals, gamemoded, not the portal, holds GameMode registrations. A daemon restart dropped them, and request_game_mode() still returned true." />
+    <meta name="twitter:title" content="gamemoded restart drops the GameMode hold — Kevin Coughlin" />
+    <meta name="twitter:description" content="gamemoded, not the XDG portal, holds Godot GameMode registrations. After a restart, request_game_mode() still returned true and the hold was gone." />
     <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
     <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
-    <title>A gamemoded restart dropped the GameMode hold — Kevin Coughlin</title>
+    <title>gamemoded restart drops the GameMode hold — Kevin Coughlin</title>
     <style>
       :root {
         color-scheme: dark;
@@ -195,6 +195,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -205,7 +215,7 @@
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": "A gamemoded restart dropped the GameMode hold",
-        "description": "In godot-xdg-portals, gamemoded, not the portal, holds GameMode registrations. A daemon restart dropped them, and request_game_mode() still returned true.",
+        "description": "gamemoded, not the XDG portal, holds Godot GameMode registrations. After a restart, request_game_mode() still returned true and the hold was gone.",
         "image": "https://kevintcoughlin.com/og-image.png",
         "datePublished": "2026-12-01T16:00:00Z",
         "dateModified": "2026-12-01T16:00:00Z",

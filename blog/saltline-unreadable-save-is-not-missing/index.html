@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="In Salt Line, a file save::read could not read came back as None, the same as a file that was not there. The next write replaced it." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="A save that could not be read is not a missing save" />
+    <meta property="og:description" content="In Salt Line, a file save::read could not read came back as None, the same as a file that was not there. The next write replaced it." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-09T18:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-09T18:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="gamedev" />
+    <meta property="article:tag" content="rust" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="A save that could not be read is not a missing save" />
+    <meta name="twitter:description" content="In Salt Line, a file save::read could not read came back as None, the same as a file that was not there. The next write replaced it." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>A save that could not be read is not a missing save</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "A save that could not be read is not a missing save",
+        "description": "In Salt Line, a file save::read could not read came back as None, the same as a file that was not there. The next write replaced it.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-09T18:00:00Z",
+        "dateModified": "2026-12-09T18:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/saltline-unreadable-save-is-not-missing/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>A save that could not be read is not a missing save</h1>
+        <time datetime="2026-12-09T18:00:00Z">December 9, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/gamedev/">gamedev</a></li>
+          <li><a href="/blog/tags/rust/">rust</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>In <a href="https://github.com/cascadiacollections/saltline">Salt Line</a>, a file <code>save::read</code> could not read came back as <code>None</code>, the same as a file that was not there. The next write replaced it.</p>
+<p>The change is <a href="https://github.com/cascadiacollections/saltline/pull/232">saltline#232</a> (<a href="https://github.com/cascadiacollections/saltline/commit/b748fa7bc637158043a24246e54aa703523c0c9a"><code>b748fa7</code></a>), on <code>cursor/unreadable-save-a967</code>. It is open. The listings are from that commit.</p>
+<h2 id="none-was-missing-and-unreadable"><code>None</code> was missing and unreadable</h2>
+<p><code>save::read</code> is still <code>Option&lt;String&gt;</code>. On a real path it is <code>std::fs::read_to_string(p).ok()</code>, so a missing file, an I/O error, and bytes that are not UTF-8 all become <code>None</code>. Where <code>user://</code> has no real path, a failed <code>FileAccess::open</code> is <code>None</code> too.</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#859289;font-style:italic">/// A `user://` file's text. `None` if it is missing or unreadable.</span></span>
+<span class="line"><span style="color:#E69875">pub</span><span style="color:#E67E80"> fn</span><span style="color:#A7C080"> read</span><span style="color:#D3C6AA">(user_path</span><span style="color:#E69875">:</span><span style="color:#E69875"> &#x26;</span><span style="color:#7FBBB3">str</span><span style="color:#D3C6AA">)</span><span style="color:#E69875"> -></span><span style="color:#7FBBB3"> Option</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#7FBBB3">String</span><span style="color:#D3C6AA">></span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    match</span><span style="color:#A7C080"> on_disk</span><span style="color:#D3C6AA">(user_path) {</span></span>
+<span class="line"><span style="color:#7FBBB3">        Some</span><span style="color:#D3C6AA">(p) </span><span style="color:#E69875">=></span><span style="color:#83C092"> std</span><span style="color:#E69875">::</span><span style="color:#83C092">fs</span><span style="color:#E69875">::</span><span style="color:#A7C080">read_to_string</span><span style="color:#D3C6AA">(p)</span><span style="color:#E69875">.</span><span style="color:#A7C080">ok</span><span style="color:#D3C6AA">(),</span></span>
+<span class="line"><span style="color:#7FBBB3">        None</span><span style="color:#E69875"> =></span><span style="color:#7FBBB3"> FileAccess</span><span style="color:#E69875">::</span><span style="color:#A7C080">open</span><span style="color:#D3C6AA">(user_path,</span><span style="color:#83C092"> ModeFlags</span><span style="color:#E69875">::</span><span style="color:#A7C080">READ</span><span style="color:#D3C6AA">)</span><span style="color:#E69875">.</span><span style="color:#A7C080">map</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">|</span><span style="color:#D3C6AA">f</span><span style="color:#E69875">|</span><span style="color:#D3C6AA"> f</span><span style="color:#E69875">.</span><span style="color:#A7C080">get_as_text</span><span style="color:#D3C6AA">()</span><span style="color:#E69875">.</span><span style="color:#A7C080">to_string</span><span style="color:#D3C6AA">()),</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>load</code> asked <code>durable::pick</code> which copy to trust. <code>Pick::Empty</code> is documented as both cases:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#859289;font-style:italic">    /// Neither: a first launch, or nothing readable. An empty board.</span></span>
+<span class="line"><span style="color:#7FBBB3">    Empty</span><span style="color:#D3C6AA">,</span></span></code></pre>
+<p>The empty arm built a default board:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">    let</span><span style="color:#D3C6AA"> save </span><span style="color:#E69875">=</span><span style="color:#E67E80"> match</span><span style="color:#83C092"> durable</span><span style="color:#E69875">::</span><span style="color:#A7C080">pick</span><span style="color:#D3C6AA">(main</span><span style="color:#E69875">.</span><span style="color:#A7C080">as_deref</span><span style="color:#D3C6AA">(),</span><span style="color:#D3C6AA"> temp</span><span style="color:#E69875">.</span><span style="color:#A7C080">as_deref</span><span style="color:#D3C6AA">()) {</span></span>
+<span class="line"><span style="color:#7FBBB3">        Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Main</span><span style="color:#E69875"> =></span><span style="color:#7FBBB3"> Save</span><span style="color:#E69875">::</span><span style="color:#A7C080">parse</span><span style="color:#D3C6AA">(main</span><span style="color:#E69875">.</span><span style="color:#A7C080">as_deref</span><span style="color:#D3C6AA">()</span><span style="color:#E69875">.</span><span style="color:#A7C080">unwrap_or_default</span><span style="color:#D3C6AA">()),</span></span>
+<span class="line"><span style="color:#7FBBB3">        Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Temp</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#A7C080">            godot_warn!</span><span style="color:#D3C6AA">(</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">salt-line: </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">SAVE_PATH</span><span style="color:#D3C6AA">}</span><span style="color:#DBBC7F"> missing or damaged; recovered </span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">TEMP_PATH</span><span style="color:#D3C6AA">}"</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#7FBBB3">            Save</span><span style="color:#E69875">::</span><span style="color:#A7C080">parse</span><span style="color:#D3C6AA">(temp</span><span style="color:#E69875">.</span><span style="color:#A7C080">as_deref</span><span style="color:#D3C6AA">()</span><span style="color:#E69875">.</span><span style="color:#A7C080">unwrap_or_default</span><span style="color:#D3C6AA">())</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#7FBBB3">        Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Empty</span><span style="color:#E69875"> =></span><span style="color:#7FBBB3"> Save</span><span style="color:#E69875">::</span><span style="color:#A7C080">default</span><span style="color:#D3C6AA">(),</span></span>
+<span class="line"><span style="color:#D3C6AA">    };</span></span></code></pre>
+<p><code>Save::default()</code> has <code>from_the_future: false</code>. <code>store</code> refused a newer build's file, and a write after a panic. It wrote this board. The next settings change or score replaced <code>user://salt_line.txt</code>. The replay list and the maps file did the same with <code>pick_by</code>: no text meant an empty file, and the next write was allowed.</p>
+<p>The run file already asked whether the path was there. <code>resume::holds_only</code> counts a read of <code>None</code> as holding only the wanted text when the path is gone, and as holding something else when <code>exists</code> is true. <code>discard</code> then returns false, so the file stays. That is <code>a_run_file_that_is_there_but_unreadable_is_not_cleared</code>.</p>
+<h2 id="keep-the-file">Keep the file</h2>
+<p><code>durable::guard</code> calls <code>pick</code> whenever either copy yielded text. It returns <code>Keep</code> when both reads are <code>None</code> and at least one path is there. <code>there</code> is <code>save::exists</code>: on a real path, <code>symlink_metadata</code> is false only for <code>NotFound</code>, and any other stat error counts as there.</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E69875">pub</span><span style="color:#E69875"> enum</span><span style="color:#7FBBB3"> Guard</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    /// Read this copy. [`Pick::Empty`] is a first launch, so writing is safe.</span></span>
+<span class="line"><span style="color:#A7C080">    Use</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">Pick</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    /// A file is present and could not be read, and neither copy yielded</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    /// text. Do not replace it. `read` reports an I/O error and a byte that</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    /// is not UTF-8 the same way it reports a missing file; treating that as</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    /// missing lets the next settings change or score overwrite the board.</span></span>
+<span class="line"><span style="color:#7FBBB3">    Keep</span><span style="color:#D3C6AA">,</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">pub</span><span style="color:#E67E80"> fn</span><span style="color:#A7C080"> guard</span><span style="color:#D3C6AA">(main</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> Option</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#E69875">&#x26;</span><span style="color:#7FBBB3">str</span><span style="color:#D3C6AA">>,</span><span style="color:#D3C6AA"> main_there</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> bool</span><span style="color:#D3C6AA">,</span><span style="color:#D3C6AA"> temp</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> Option</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#E69875">&#x26;</span><span style="color:#7FBBB3">str</span><span style="color:#D3C6AA">>,</span><span style="color:#D3C6AA"> temp_there</span><span style="color:#E69875">:</span><span style="color:#7FBBB3"> bool</span><span style="color:#D3C6AA">)</span><span style="color:#E69875"> -></span><span style="color:#7FBBB3"> Guard</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> main</span><span style="color:#E69875">.</span><span style="color:#A7C080">is_none</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">&#x26;&#x26;</span><span style="color:#D3C6AA"> temp</span><span style="color:#E69875">.</span><span style="color:#A7C080">is_none</span><span style="color:#D3C6AA">() </span><span style="color:#E69875">&#x26;&#x26;</span><span style="color:#D3C6AA"> (main_there </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> temp_there) {</span></span>
+<span class="line"><span style="color:#7FBBB3">        Guard</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Keep</span></span>
+<span class="line"><span style="color:#D3C6AA">    } </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#7FBBB3">        Guard</span><span style="color:#E69875">::</span><span style="color:#A7C080">Use</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">pick</span><span style="color:#D3C6AA">(main,</span><span style="color:#D3C6AA"> temp))</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>load</code> on <code>Keep</code> returns a default board with <code>unreadable: true</code>. <code>store</code> refuses that flag the way it refuses <code>from_the_future</code>:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> save</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">from_the_future </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> save</span><span style="color:#E69875">.</span><span style="color:#D3C6AA">unreadable {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // Refusing to write is the whole point of either flag: do not</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // overwrite a newer file, or one this launch could not read, with an</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // empty board.</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span></code></pre>
+<p>On the title, the status line is <code>SAVE COULD NOT BE READ - LEFT UNCHANGED</code>. <code>unreadable_noted</code> makes that the one save note of the session: a settings write that fails while the flag is still clear says the same line, and the next failure says nothing. The replay list goes through <code>guard_by</code> and notes <code>REPLAYS COULD NOT BE READ - LEFT UNCHANGED</code>. <code>History::written</code> returns <code>None</code> while <code>unreadable</code> is set, so <code>push</code> produces no text to write and the bytes on disk stay. The maps file notes <code>MAPS COULD NOT BE READ - LEFT UNCHANGED</code> and sets <code>Slots::damaged</code>, which already refused every slot write. A later save says <code>MAPS FILE IS DAMAGED - NOT WRITTEN</code>. A second launch note is appended after a space, a hyphen, and a space.</p>
+<p>A persisted run reaches the board through <code>score_unscored</code>. When the save is unreadable that calls <code>keep_unscored</code>: the run's line goes back to the run file as <code>RunFile::Write</code>, and the effect list has no <code>Store::Score</code>. A later launch that can read the save parses the file <code>store</code> left in place. <code>from_the_future</code> already worked this way for a newer build's board.</p>
+<p>NUL bytes are UTF-8, so <code>read_to_string</code> returns <code>Some</code> and <code>guard</code> calls <code>pick</code>. <code>the_right_copy_is_loaded</code> already sends a zero-filled main to a sound temporary file (<code>zero_filled</code>), and two copies that are only NULs are <code>Pick::Empty</code> (<code>all_zeros_everywhere</code>). <code>guard</code> returns <code>Keep</code> only when both reads are <code>None</code> and a path is there, so that empty result is unchanged.</p>
+<p><code>a_file_that_is_there_but_unreadable_is_not_replaced</code> is the split:</p>
+<pre tabindex="0"><code class="language-rust"><span class="line"><span style="color:#E67E80">fn</span><span style="color:#A7C080"> a_file_that_is_there_but_unreadable_is_not_replaced</span><span style="color:#D3C6AA">()</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">,</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA">), </span><span style="color:#7FBBB3">Guard</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Keep</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA">,</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">), </span><span style="color:#7FBBB3">Guard</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Keep</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">,</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">), </span><span style="color:#7FBBB3">Guard</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Keep</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // Nothing on disk: a first launch, and writing is safe.</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA">,</span><span style="color:#7FBBB3"> None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> false</span><span style="color:#D3C6AA">), </span><span style="color:#7FBBB3">Guard</span><span style="color:#E69875">::</span><span style="color:#A7C080">Use</span><span style="color:#D3C6AA">(</span><span style="color:#83C092">Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Empty</span><span style="color:#D3C6AA">));</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // The other copy could be read, so it is the recovery, as `pick`.</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#A7C080">        guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">,</span><span style="color:#D699B6"> true</span><span style="color:#D3C6AA">,</span><span style="color:#7FBBB3"> Some</span><span style="color:#D3C6AA">(</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">version 2</span><span style="color:#A7C080">\n</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">), </span><span style="color:#D699B6">false</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">        Guard</span><span style="color:#E69875">::</span><span style="color:#A7C080">Use</span><span style="color:#D3C6AA">(</span><span style="color:#83C092">Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Temp</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">    );</span></span>
+<span class="line"><span style="color:#A7C080">    assert_eq!</span><span style="color:#D3C6AA">(</span></span>
+<span class="line"><span style="color:#A7C080">        guard</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">Some</span><span style="color:#D3C6AA">(</span><span style="color:#D3C6AA">"</span><span style="color:#DBBC7F">version 2</span><span style="color:#A7C080">\n</span><span style="color:#D3C6AA">"</span><span style="color:#D3C6AA">), </span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">, </span><span style="color:#7FBBB3">None</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#7FBBB3">        Guard</span><span style="color:#E69875">::</span><span style="color:#A7C080">Use</span><span style="color:#D3C6AA">(</span><span style="color:#83C092">Pick</span><span style="color:#E69875">::</span><span style="color:#7FBBB3">Main</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">    );</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>A readable temporary copy still wins when the main file's read is <code>None</code>. <code>an_unreadable_save_is_not_written_over</code> checks the launch note, a finished run that stays in the run file, one settings note a session, and the maps and replay flags. <code>an_unreadable_history_is_not_rewritten</code> checks that <code>written()</code> is <code>None</code>.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong><code>Option::None</code> is one answer.</strong> A missing file and a file this launch could not read have to stay different if the missing case is allowed to write.</li>
+<li><strong>Ask whether the path is there.</strong> <code>read</code> can stay <code>Option&lt;String&gt;</code>. <code>exists</code> is the other bit, and <code>Guard::Keep</code> is what stops the write.</li>
+<li><strong>A torn file that still reads is <code>pick</code>'s problem.</strong> NUL-padded text is <code>Some</code>. The temporary copy and the <code>version</code> line still decide it.</li>
+<li><strong>Copy the check the run file already had.</strong> <code>holds_only</code> would not treat an unreadable run file as gone. The settings board, the replay list, and the maps file needed that question before they wrote.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>

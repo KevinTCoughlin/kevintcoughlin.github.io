@@ -11,7 +11,7 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="website" />
@@ -190,6 +190,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -222,6 +232,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "Game-side Perfetto traces from GDScript",
+            "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/",
+            "datePublished": "2026-12-08T16:00:00Z",
+            "dateModified": "2026-12-08T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "The bytes were never the cost",
             "url": "https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/",
             "datePublished": "2026-12-06T16:00:00Z",
@@ -237,17 +254,23 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 2,
+          "numberOfItems": 3,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "Game-side Perfetto traces from GDScript",
+              "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "The bytes were never the cost",
               "url": "https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "I shipped 11,105 icons to use 17",
               "url": "https://kevintcoughlin.com/blog/shipped-11105-icons-to-use-17/"
             }
@@ -263,8 +286,19 @@
     </header>
     <main class="shell">
       <h1>android</h1>
-      <p class="meta">2 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">3 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-08T16:00:00Z">December 8, 2026</time>
+          <h2><a href="/blog/game-side-perfetto-traces/">Game-side Perfetto traces from GDScript</a></h2>
+          <p>godot-perfetto is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is 35bf3ba. There are no release binaries yet: you build the library yourself.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/android/" aria-current="page">android</a></li>
+            <li><a href="/blog/tags/gamedev/">gamedev</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-12-06T16:00:00Z">December 6, 2026</time>
           <h2><a href="/blog/saltline-the-bytes-were-never-the-cost/">The bytes were never the cost</a></h2>

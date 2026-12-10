@@ -11,7 +11,7 @@
     <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-3F2+E3deDatChMO+cZrJ5xHAUwnCN4h26PR9Day/3Do='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="website" />
@@ -190,6 +190,16 @@
         font-size: 0.85rem;
       }
     </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-05KMX1JGS4');
+    </script>
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -350,13 +360,13 @@
         <li>
           <a href="/blog/tags/android/">
             <span>android</span>
-            <span class="count">2 posts</span>
+            <span class="count">3 posts</span>
           </a>
         </li>
         <li>
           <a href="/blog/tags/audio/">
             <span>audio</span>
-            <span class="count">1 post</span>
+            <span class="count">2 posts</span>
           </a>
         </li>
         <li>
@@ -368,7 +378,7 @@
         <li>
           <a href="/blog/tags/gamedev/">
             <span>gamedev</span>
-            <span class="count">5 posts</span>
+            <span class="count">8 posts</span>
           </a>
         </li>
         <li>
@@ -398,7 +408,7 @@
         <li>
           <a href="/blog/tags/ios/">
             <span>ios</span>
-            <span class="count">3 posts</span>
+            <span class="count">4 posts</span>
           </a>
         </li>
         <li>
@@ -416,7 +426,7 @@
         <li>
           <a href="/blog/tags/performance/">
             <span>performance</span>
-            <span class="count">9 posts</span>
+            <span class="count">12 posts</span>
           </a>
         </li>
         <li>
@@ -428,7 +438,7 @@
         <li>
           <a href="/blog/tags/rust/">
             <span>rust</span>
-            <span class="count">4 posts</span>
+            <span class="count">6 posts</span>
           </a>
         </li>
         <li>
@@ -440,13 +450,13 @@
         <li>
           <a href="/blog/tags/swift/">
             <span>swift</span>
-            <span class="count">3 posts</span>
+            <span class="count">4 posts</span>
           </a>
         </li>
         <li>
           <a href="/blog/tags/tips/">
             <span>tips</span>
-            <span class="count">19 posts</span>
+            <span class="count">22 posts</span>
           </a>
         </li>
         <li>
