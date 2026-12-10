@@ -10,7 +10,7 @@ tags:
 
 # Game-side Perfetto traces from GDScript
 
-[godot-perfetto](https://github.com/KevinTCoughlin/godot-perfetto) is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is [`35bf3ba`](https://github.com/KevinTCoughlin/godot-perfetto/commit/35bf3ba72b498e437b7a09b9f7321f78934c2665). There are no release binaries yet: you build the library yourself.
+[godot-perfetto](https://github.com/KevinTCoughlin/godot-perfetto) is a GDExtension on the Perfetto SDK. From GDScript, a Godot 4 game writes its own slices, instants and counters into a Perfetto trace, on a stock export template, on Android and Linux. The first commit is [`35bf3ba`](https://github.com/KevinTCoughlin/godot-perfetto/commit/35bf3ba72b498e437b7a09b9f7321f78934c2665). Prebuilt Linux and Android libraries ship as a zip on the [releases page](https://github.com/KevinTCoughlin/godot-perfetto/releases), or you can build the library yourself.
 
 ## The engine records the engine
 
