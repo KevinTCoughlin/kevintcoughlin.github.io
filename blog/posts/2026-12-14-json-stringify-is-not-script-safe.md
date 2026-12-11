@@ -1,5 +1,5 @@
 ---
-published: 2026-12-11T16:30:00Z
+published: 2026-12-14T16:00:00Z
 description: JSON.stringify leaves < in chart text, so </script> closed Podr's inline script. Escape < as \u003c, and pass a function to replace().
 tags:
   - web

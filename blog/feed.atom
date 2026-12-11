@@ -4,7 +4,7 @@
   <id>https://kevintcoughlin.com/blog/</id>
   <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/"/>
   <link rel="self" type="application/atom+xml" href="https://kevintcoughlin.com/blog/feed.atom"/>
-  <updated>2026-12-11T16:30:00Z</updated>
+  <updated>2026-12-14T16:00:00Z</updated>
   <author>
     <name>Kevin T. Coughlin</name>
     <uri>https://kevintcoughlin.com/</uri>
@@ -13,8 +13,8 @@
     <title>JSON.stringify is not safe inside a script tag</title>
     <link rel="alternate" type="text/html" href="https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/"/>
     <id>https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/</id>
-    <published>2026-12-11T16:30:00Z</published>
-    <updated>2026-12-11T16:30:00Z</updated>
+    <published>2026-12-14T16:00:00Z</published>
+    <updated>2026-12-14T16:00:00Z</updated>
     <category term="tips"/>
     <category term="web"/>
     <summary>Podr's production build inlines the iTunes top-podcasts chart into index.html as &lt;script&gt;window.PODR_TOP_PODCASTS = &lt;JSON&gt;&lt;/script&gt;. The chart is text publishers wrote. JSON.stringify leaves &lt; as it is, so a title containing &lt;/script&gt; closed that script and the rest of the string was parsed as HTML, including any &lt;script&gt; it carried. The change is podr#215 (98095a0).</summary>
