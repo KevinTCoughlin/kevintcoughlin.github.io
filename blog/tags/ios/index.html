@@ -242,6 +242,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "The level meter was 120 SwiftUI updates a second",
+            "url": "https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/",
+            "datePublished": "2026-12-11T16:00:00Z",
+            "dateModified": "2026-12-11T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "The player decoded at 44.1 on a 48 kHz route",
             "url": "https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/",
             "datePublished": "2026-12-09T16:00:00Z",
@@ -271,29 +278,35 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 4,
+          "numberOfItems": 5,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "The level meter was 120 SwiftUI updates a second",
+              "url": "https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "The player decoded at 44.1 on a 48 kHz route",
               "url": "https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "Tests that passed on Task.yield() luck",
               "url": "https://kevintcoughlin.com/blog/swift-tests-yield-luck/"
             },
             {
               "@type": "ListItem",
-              "position": 3,
+              "position": 4,
               "name": "Listen Now crashed when two recents shared an id",
               "url": "https://kevintcoughlin.com/blog/uniquekeyswithvalues-traps-on-duplicates/"
             },
             {
               "@type": "ListItem",
-              "position": 4,
+              "position": 5,
               "name": "Why my radio app dipped to 1/14 volume on every network blip",
               "url": "https://kevintcoughlin.com/blog/shoutkit-underrun-volume-dip/"
             }
@@ -309,8 +322,18 @@
     </header>
     <main class="shell">
       <h1>ios</h1>
-      <p class="meta">4 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">5 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-11T16:00:00Z">December 11, 2026</time>
+          <h2><a href="/blog/shoutkit-level-meter-core-animation/">The level meter was 120 SwiftUI updates a second</a></h2>
+          <p>With Now Playing on screen, ShoutKit used 18.4% of one core on an iPhone 18 Pro, and almost all of it was the level meter. The meter's data changes ten times a second. SwiftUI was easing between frames at the display's 120 Hz, on the main thread. shoutkit#314 (129fe09) draws it with two CAShapeLayers and lets the render server do the easing. The same five-minute run now uses 5.0%.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/ios/" aria-current="page">ios</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+            <li><a href="/blog/tags/swift/">swift</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-12-09T16:00:00Z">December 9, 2026</time>
           <h2><a href="/blog/shoutkit-locked-screen-resample/">The player decoded at 44.1 on a 48 kHz route</a></h2>

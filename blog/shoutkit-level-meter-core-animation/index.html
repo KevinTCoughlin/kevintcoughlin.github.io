@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ShoutKit's level meter eased with SwiftUI at 120 Hz for data that changes ten times a second. Two CAShapeLayers took the app from 18.4% of a core to 5.0%." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The level meter was 120 SwiftUI updates a second — Kevin Coughlin" />
+    <meta property="og:description" content="ShoutKit's level meter eased with SwiftUI at 120 Hz for data that changes ten times a second. Two CAShapeLayers took the app from 18.4% of a core to 5.0%." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-11T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-11T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="ios" />
+    <meta property="article:tag" content="performance" />
+    <meta property="article:tag" content="swift" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="The level meter was 120 SwiftUI updates a second — Kevin Coughlin" />
+    <meta name="twitter:description" content="ShoutKit's level meter eased with SwiftUI at 120 Hz for data that changes ten times a second. Two CAShapeLayers took the app from 18.4% of a core to 5.0%." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>The level meter was 120 SwiftUI updates a second — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "The level meter was 120 SwiftUI updates a second",
+        "description": "ShoutKit's level meter eased with SwiftUI at 120 Hz for data that changes ten times a second. Two CAShapeLayers took the app from 18.4% of a core to 5.0%.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-11T16:00:00Z",
+        "dateModified": "2026-12-11T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/shoutkit-level-meter-core-animation/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>The level meter was 120 SwiftUI updates a second</h1>
+        <time datetime="2026-12-11T16:00:00Z">December 11, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/ios/">ios</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+          <li><a href="/blog/tags/swift/">swift</a></li>
+        </ul>
+<p>With Now Playing on screen, <a href="https://github.com/cascadiacollections/shoutkit">ShoutKit</a> used 18.4% of one core on an iPhone 18 Pro, and almost all of it was the level meter. The meter's data changes ten times a second. SwiftUI was easing between frames at the display's 120 Hz, on the main thread. <a href="https://github.com/cascadiacollections/shoutkit/pull/314">shoutkit#314</a> (<a href="https://github.com/cascadiacollections/shoutkit/commit/129fe09df29b8233f42537475bf11c0642989802"><code>129fe09</code></a>) draws it with two <code>CAShapeLayer</code>s and lets the render server do the easing. The same five-minute run now uses 5.0%.</p>
+<h2 id="where-the-18-went">Where the 18% went</h2>
+<p>The runs were on an iPhone 18 Pro (iOS 27.3), a Release build with <code>Shipping.xcconfig</code>, the built-in speaker and one live MP3 stream. They were recorded with <code>xctrace</code> (Time Profiler and Activity Monitor), five minutes each. With Show Visualizer on, the process used 18.4% of a core. With it off, about 4%. The analysis behind the meter, ten DFTs a second, was 0.1%. The difference was the main thread and SwiftUI's render thread.</p>
+<p>The meter got a new frame of band levels ten times a second and eased to it with <code>.animation(_:value:)</code>:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#D3C6AA">GeometryReader { proxy </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#D3C6AA">    HStack(spacing: barSpacing) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        ForEach(levels.bands.</span><span style="color:#83C092">indices</span><span style="color:#D3C6AA">, id: \.</span><span style="color:#E67E80">self</span><span style="color:#D3C6AA">) { band </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#D3C6AA">            bar(</span></span>
+<span class="line"><span style="color:#D3C6AA">                level: displayed(levels.bands[band]),</span></span>
+<span class="line"><span style="color:#D3C6AA">                peak: displayed(peakHold.peaks.</span><span style="color:#83C092">indices</span><span style="color:#D3C6AA">.</span><span style="color:#A7C080">contains</span><span style="color:#D3C6AA">(band) </span><span style="color:#E69875">?</span><span style="color:#D3C6AA"> peakHold.peaks[band] </span><span style="color:#E69875">:</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#D3C6AA">                height: proxy.</span><span style="color:#83C092">size</span><span style="color:#D3C6AA">.height,</span></span>
+<span class="line"><span style="color:#D3C6AA">            )</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span>
+<span class="line"><span style="color:#D3C6AA">.animation(reduceMotion </span><span style="color:#E69875">?</span><span style="color:#D699B6"> nil</span><span style="color:#E69875"> :</span><span style="color:#D3C6AA"> animation, value: levels)</span></span>
+<span class="line"><span style="color:#D3C6AA">.animation(reduceMotion </span><span style="color:#E69875">?</span><span style="color:#D699B6"> nil</span><span style="color:#E69875"> :</span><span style="color:#D3C6AA"> animation, value: peakHold)</span></span></code></pre>
+<p>The animation was <code>.easeOut(duration: 0.12)</code>, slightly longer than the gap between frames, so steps read as motion. SwiftUI runs that animation at the display's refresh rate. On this phone that is 120 a second. Each pass is a graph update, a layout pass and a commit on the main thread. The data was changing ten times a second, and the app was doing 120 rounds of work to show it.</p>
+<h2 id="two-fixes-that-did-not-fix-it">Two fixes that did not fix it</h2>
+<p>Fewer views. The 24 bands were 72 views. Drawing them as two animatable shapes changed nothing that mattered: 18.0% against 18.4%. The cost was one update per display frame, not the number of views in each update.</p>
+<p>A slower clock. A <code>Canvas</code> on a 30 Hz <code>TimelineView</code>, with its own easing, got to 14.6%. Each tick is still a SwiftUI update, and each one in this view tree took about three milliseconds. Fewer ticks only reduced the cost a little. Any per-frame SwiftUI work was still too much.</p>
+<h2 id="let-the-render-server-ease">Let the render server ease</h2>
+<p>On UIKit platforms, <code>LiveAudioLevelsView</code> now hosts <code>LevelMeterLayerView</code>: one <code>CAShapeLayer</code> for the bars and one for the peak caps. When a frame arrives, each layer gets its new path and one <code>CABasicAnimation</code> from the path on screen to the new one:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// Eases from wherever the layer is on screen now, so a frame that</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// lands mid-move bends the motion instead of restarting it.</span></span>
+<span class="line"><span style="color:#E67E80">private</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> set</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">_</span><span style="color:#D3C6AA"> path: CGPath, </span><span style="color:#A7C080">on</span><span style="color:#D3C6AA"> layer: CAShapeLayer, </span><span style="color:#A7C080">easing</span><span style="color:#D3C6AA">: AudioLevelsView.Easing</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> onScreen </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> layer.presentation()</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">.path </span><span style="color:#E69875">??</span><span style="color:#D3C6AA"> layer.path</span></span>
+<span class="line"><span style="color:#D3C6AA">    layer.removeAnimation(forKey: Self.animationKey)</span></span>
+<span class="line"><span style="color:#D3C6AA">    layer.path </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> path</span></span>
+<span class="line"><span style="color:#E67E80">    guard</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> easing, easing.duration </span><span style="color:#E69875">></span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA">, </span><span style="color:#E67E80">let</span><span style="color:#D3C6AA"> onScreen, UIAccessibility.isReduceMotionEnabled </span><span style="color:#E69875">==</span><span style="color:#D699B6"> false</span><span style="color:#E67E80"> else</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> animation </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> CABasicAnimation(keyPath: </span><span style="color:#DBBC7F">"path"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">    animation.fromValue </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> onScreen</span></span>
+<span class="line"><span style="color:#D3C6AA">    animation.toValue </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> path</span></span>
+<span class="line"><span style="color:#D3C6AA">    animation.duration </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> easing.duration</span></span>
+<span class="line"><span style="color:#D3C6AA">    animation.timingFunction </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> CAMediaTimingFunction(name: .easeOut)</span></span>
+<span class="line"><span style="color:#D3C6AA">    layer.</span><span style="color:#A7C080">add</span><span style="color:#D3C6AA">(animation, forKey: Self.animationKey)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The render server interpolates the path at the display's rate, so the motion is as smooth as before. The app works when a frame arrives, ten times a second, not 120. Starting from <code>presentation()</code> matters: frames arrive every 100 ms and the easing lasts 120 ms, so most frames land mid-move. Starting from the model value would make the bars jump.</p>
+<h2 id="a-frame-that-is-not-a-view-update">A frame that is not a view update</h2>
+<p>A layer only helps if a new frame does not also go through SwiftUI. Before, every frame wrote two pieces of <code>@State</code>: the levels, and the auto-gain that scales quiet stations up. Each write is a view update.</p>
+<p>Frames now go to the layer through <code>LevelMeterSurface</code>, a plain object SwiftUI does not observe:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">final</span><span style="color:#E67E80"> class</span><span style="color:#7FBBB3"> LevelMeterSurface</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    weak</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> view: LevelMeterLayerView</span><span style="color:#E69875">?</span></span>
+<span class="line"><span style="color:#E67E80">    private</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> frames </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> LevelFrameBuilder(showsPeaks: </span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">    func</span><span style="color:#A7C080"> show</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">_</span><span style="color:#D3C6AA"> levels: AudioLevels, </span><span style="color:#A7C080">showsPeaks</span><span style="color:#D3C6AA">: </span><span style="color:#7FBBB3">Bool</span><span style="color:#D3C6AA">, </span><span style="color:#A7C080">easing</span><span style="color:#D3C6AA">: AudioLevelsView.Easing</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        frames.showsPeaks </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> showsPeaks</span></span>
+<span class="line"><span style="color:#D3C6AA">        view</span><span style="color:#E69875">?</span><span style="color:#D3C6AA">.show(frames.frame(for: levels), easing: easing)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The auto-gain moved into the metering task as a local:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">// Local, not view state: a write to `@State` on every frame is a view</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// update on every frame.</span></span>
+<span class="line"><span style="color:#E67E80">var</span><span style="color:#D3C6AA"> autoGain </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> AutoGain()</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// Ends when this task is cancelled (`isMetering` flipped, or the view</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// left the hierarchy), which ends the stream.</span></span>
+<span class="line"><span style="color:#E67E80">for</span><span style="color:#E67E80"> await</span><span style="color:#D3C6AA"> frame </span><span style="color:#E67E80">in</span><span style="color:#D3C6AA"> source() {</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> scaled </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> autoGains </span><span style="color:#E69875">?</span><span style="color:#D3C6AA"> autoGain.apply(to: frame) </span><span style="color:#E69875">:</span><span style="color:#D3C6AA"> frame</span></span>
+<span class="line"><span style="color:#D3C6AA">    show(displayBandCount.</span><span style="color:#A7C080">map</span><span style="color:#D3C6AA"> { scaled.resampled(to: $0) } </span><span style="color:#E69875">??</span><span style="color:#D3C6AA"> scaled, easing: AudioLevelsView.defaultEasing)</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The task still runs only while <code>isActive &amp;&amp; scenePhase == .active</code>. Cancelling it ends the stream, which removes the audio tap.</p>
+<h2 id="paths-must-keep-their-shape">Paths must keep their shape</h2>
+<p>Core Animation interpolates between two paths only when they have the same elements in the same order. Two things would have broken that.</p>
+<p>The first was <code>addRoundedRect</code>. Its element count is its own business, and it changes for a degenerate rectangle, such as a bar at its minimum height. <code>LevelBarsLayout</code> builds every capsule by hand from the same ten elements: a move, four lines, four quarter-circle curves and a close.</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// A rounded rectangle with fully round ends, as four lines and four</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// quarter-circle curves. Not `addRoundedRect`, whose element count is its</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// own business and changes for a degenerate rectangle.</span></span>
+<span class="line"><span style="color:#E67E80">private</span><span style="color:#E69875"> static</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> addCapsule</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">_</span><span style="color:#D3C6AA"> rect: CGRect, </span><span style="color:#A7C080">to</span><span style="color:#D3C6AA"> path: CGMutablePath) {</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> radius </span><span style="color:#E69875">=</span><span style="color:#A7C080"> min</span><span style="color:#D3C6AA">(rect.width, rect.height) </span><span style="color:#E69875">/</span><span style="color:#D699B6"> 2</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // The usual cubic approximation of a quarter circle.</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> control </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> radius </span><span style="color:#E69875">*</span><span style="color:#D699B6"> 0.552_284_75</span></span>
+<span class="line"><span style="color:#D3C6AA">    path.</span><span style="color:#A7C080">move</span><span style="color:#D3C6AA">(to: CGPoint(x: rect.minX </span><span style="color:#E69875">+</span><span style="color:#D3C6AA"> radius, y: rect.minY))</span></span>
+<span class="line"><span style="color:#D3C6AA">    path.addLine(to: CGPoint(x: rect.maxX </span><span style="color:#E69875">-</span><span style="color:#D3C6AA"> radius, y: rect.minY))</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // ...three more corners and sides...</span></span>
+<span class="line"><span style="color:#D3C6AA">    path.closeSubpath()</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The second was silence. A band at zero has no peak cap, and skipping it would change the element count from one frame to the next. A silent band's cap is an empty rectangle in place, so the count never depends on the levels. A test pins the element count. If the number of bands changes, the paths cannot be interpolated, so the view jumps to the new frame instead of easing.</p>
+<h2 id="tint-not-foreground-style">Tint, not foreground style</h2>
+<p>A <code>UIView</code> cannot read SwiftUI's foreground style. It can read <code>tintColor</code>, which SwiftUI's <code>.tint</code> reaches. All three places that use the meter already set <code>.foregroundStyle(.tint)</code>, so nothing changed on screen. The layers take the tint in <code>tintColorDidChange()</code>, so the meter still follows the artwork's color.</p>
+<h2 id="numbers">Numbers</h2>
+<p>Foreground, Now Playing on screen, five minutes. Where there are two numbers there were two runs. The first run on <code>main</code> was recorded without Activity Monitor, so some <code>main</code> rows have one number.</p>
+<table>
+<thead>
+<tr><th></th><th>main</th><th>#314</th></tr>
+</thead>
+<tbody>
+<tr><td>CPU, % of one core (process)</td><td>18.4</td><td>5.1, 5.0</td></tr>
+<tr><td>Main thread, % of one core</td><td>11.4, 11.5</td><td>3.5, 3.4</td></tr>
+<tr><td>SwiftUI render thread, % of one core</td><td>4.8, 4.9</td><td>0.0, 0.0</td></tr>
+<tr><td>Wakeups per second</td><td>112</td><td>67, 67</td></tr>
+<tr><td>Context switches per second</td><td>675</td><td>270, 276</td></tr>
+<tr><td>Memory footprint, steady</td><td>52.9 MiB</td><td>49.2, 49.7 MiB</td></tr>
+<tr><td>Main-thread hangs over 250 ms</td><td>0, 0</td><td>0, 0</td></tr>
+</tbody>
+</table>
+<p>Background streaming did not change and was not expected to: the meter is off when the scene is not active. It used 0.7% of a core on <code>main</code> and 0.8% with the change, one run each. Station switching and cold launch were also recorded. Those times depend mostly on each stream's connect time, and the samples were small, so I read them as no change.</p>
+<p><code>AudioLevelsView</code>, the data-driven view, stays. It is the macOS and watchOS path, now the <code>Canvas</code> version on a 30 Hz timeline that stops once the bars reach the newest frame. Its <code>animation: Animation?</code> parameter became <code>easing: Easing?</code>, because a SwiftUI <code>Animation</code> cannot be evaluated by hand. Nothing outside the repository used it.</p>
+<h2 id="not-done">Not done</h2>
+<p>The tests cover layout, path element counts, easing and the frame builder: 35 pass in <code>Packages/AudioLevels</code>. The meter was checked by eye on the device, on Now Playing and in the mini player. The by-hand playback checks were not run: a call or Siri interrupting, headphone and AirPlay route changes, lock-screen controls, resume after background. The change does not touch playback code, but those checks were the reason it started as a draft.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>Count updates, not views.</strong> Going from 72 views to two shapes saved 0.4 points. Going from 120 updates a second to ten saved thirteen.</li>
+<li><strong>On a 120 Hz screen, <code>.animation(_:value:)</code> runs 120 times a second.</strong> That rate does not depend on how often the value changes. For data that changes ten times a second, that is twelve rounds of main-thread work per frame of data.</li>
+<li><strong>Hand repeating easing to Core Animation.</strong> Each frame of data becomes one <code>CABasicAnimation</code>, starting from the presentation layer.</li>
+<li><strong>Keep path element counts fixed.</strong> Build shapes by hand, and draw an empty shape rather than skip one.</li>
+<li><strong>Keep per-frame values out of <code>@State</code>.</strong> A write to <code>@State</code> on every frame is a view update on every frame, even if nothing in the view reads it.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
