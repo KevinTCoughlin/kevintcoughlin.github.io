@@ -18,9 +18,25 @@
 // Optional `title` is the document and social title when the heading is too
 // long for a search result. Optional `description` is the meta description
 // when the first paragraph is past ~160 characters. The heading stays the h1.
+//
+// The slug is the file name without the date prefix and `.md`. It must be
+// lowercase words, digits, and single hyphens, unique, and not `posts` or `tags`.
+//
+// `published` and `updated` are ISO 8601 with a `T` and an explicit `Z` or
+// `±HH:MM` offset (`2026-01-18T19:22:33Z`), or a bare `YYYY-MM-DD`, which is
+// read as midnight UTC. Times without an offset are rejected, so the output
+// never depends on the machine's time zone.
 
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import {
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  existsSync,
+  rmSync,
+  rmdirSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import * as prettier from 'prettier';
 import { createHighlighter } from 'shiki';
@@ -141,6 +157,43 @@ function highlightCode(html) {
 
 // Lowercase words, digits, and single hyphens: `github-actions`, not `GitHub Actions`.
 const TAG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// Slugs follow the same rule, so they are safe in URLs, XML, and paths.
+const SLUG_RE = TAG_RE;
+// blog/<slug>/ must not collide with the tag pages, the sources, or the other
+// files the generator writes into blog/.
+const RESERVED_SLUGS = new Set(['posts', 'tags', 'index.html', 'feed.atom']);
+
+// Characters XML 1.0 does not allow, even escaped. One in a title, summary, or
+// body would make blog/feed.atom unparseable, so the post is rejected instead.
+const XML_INVALID_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/;
+
+// `2026-01-18T19:22:33Z`, `2026-01-18T12:22:33-07:00`, or a bare `2026-01-18`.
+const DATE_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-](\d{2}):(\d{2})))?$/;
+
+function parseDate(file, key, value) {
+  const fail = (why) => {
+    throw new Error(
+      `${file}: bad ${key} date "${value}" (${why}; use 2026-01-18T19:22:33Z, an explicit ±HH:MM offset, or YYYY-MM-DD for midnight UTC)`
+    );
+  };
+  if (typeof value !== 'string') fail('must be a single value');
+  const m = value.match(DATE_RE);
+  if (!m) fail('not ISO 8601 with a UTC offset');
+  const [, y, mo, d, h = '0', mi = '0', s = '0', , oh = '0', om = '0'] = m;
+  const daysInMonth = new Date(Date.UTC(Number(y), Number(mo), 0)).getUTCDate();
+  if (Number(mo) < 1 || Number(mo) > 12 || Number(d) < 1 || Number(d) > daysInMonth) {
+    fail('no such date');
+  }
+  if (Number(h) > 23 || Number(mi) > 59 || Number(s) > 59 || Number(oh) > 23 || Number(om) > 59) {
+    fail('no such time');
+  }
+  // Date-only ISO strings and strings with an offset both parse as absolute
+  // times, independent of the local time zone.
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) fail('unparseable');
+  return date;
+}
 
 function parseFrontMatter(file, block) {
   const meta = {};
@@ -195,7 +248,21 @@ function parseTags(file, raw) {
 }
 
 function parsePost(file) {
-  const raw = readFileSync(join(POSTS_DIR, file), 'utf8');
+  const slug = file.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/\.md$/, '');
+  if (!SLUG_RE.test(slug)) {
+    throw new Error(`${file}: invalid slug "${slug}" (lowercase words, digits, and hyphens)`);
+  }
+  if (RESERVED_SLUGS.has(slug)) throw new Error(`${file}: slug "${slug}" is reserved`);
+  // Editors on other platforms may save a BOM or CRLF line endings.
+  const raw = readFileSync(join(POSTS_DIR, file), 'utf8')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n');
+  const invalid = raw.match(XML_INVALID_RE);
+  if (invalid) {
+    const line = raw.slice(0, invalid.index).split('\n').length;
+    const code = invalid[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+    throw new Error(`${file}:${line}: control character U+${code} is not allowed in XML`);
+  }
   const fm = raw.match(/^---\n([\s\S]*?)\n---\n/);
   if (!fm) throw new Error(`${file}: missing front matter`);
   const meta = parseFrontMatter(file, fm[1]);
@@ -205,9 +272,9 @@ function parsePost(file) {
   const markdown = body.slice(heading[0].length).trim();
   const firstParagraph = markdown.split(/\n\n/)[0].replace(/\s+/g, ' ');
 
-  const published = new Date(meta.published);
-  const updated = new Date(meta.updated ?? meta.published);
-  if (Number.isNaN(published.getTime())) throw new Error(`${file}: bad published date`);
+  if (meta.published == null) throw new Error(`${file}: missing published date`);
+  const published = parseDate(file, 'published', meta.published);
+  const updated = meta.updated == null ? published : parseDate(file, 'updated', meta.updated);
   if (updated < published) throw new Error(`${file}: updated is before published`);
 
   const headline = heading[1].trim();
@@ -245,10 +312,10 @@ function parsePost(file) {
     }
   }
 
-  const slug = file.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/\.md$/, '');
   // Root-relative links would break in feed readers; make every URL absolute.
+  // Protocol-relative URLs (`//host/path`) are already absolute.
   const html = highlightCode(
-    addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\//g, `$1="${SITE}/`))
+    addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`))
   );
   return {
     slug,
@@ -271,9 +338,11 @@ function singleLine(file, key, value) {
 }
 
 // GitHub-style heading anchors, so in-post links like [x](#some-heading) work.
-// Duplicate headings get -1, -2, ... suffixes.
+// Duplicate headings get -1, -2, ... suffixes, skipping any id already taken
+// (a heading may literally read "Foo 1").
 function addHeadingIds(html) {
   const seen = new Map();
+  const used = new Set();
   return html.replace(/<h([2-6])>([\s\S]*?)<\/h\1>/g, (_, level, inner) => {
     // Strip tags until none are left; the id keeps only letters, digits and hyphens.
     let text = inner;
@@ -287,9 +356,14 @@ function addHeadingIds(html) {
       .trim()
       .replace(/[^\p{L}\p{N}\s-]/gu, '')
       .replace(/\s/g, '-');
-    const count = seen.get(base) ?? 0;
+    let count = seen.get(base) ?? 0;
+    let id = count ? `${base}-${count}` : base;
+    while (used.has(id)) {
+      count += 1;
+      id = `${base}-${count}`;
+    }
     seen.set(base, count + 1);
-    const id = count ? `${base}-${count}` : base;
+    used.add(id);
     return `<h${level} id="${id}">${inner}</h${level}>`;
   });
 }
@@ -363,7 +437,9 @@ function metaDescription(summary) {
     out = next;
   }
   if (out) return out;
+  // Cut on a code point boundary so an emoji is never split in half.
   let cut = text.slice(0, DESC_MAX - 1);
+  if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
   const space = cut.lastIndexOf(' ');
   if (space >= 80) cut = cut.slice(0, space);
   return `${cut.replace(/[,:;]+$/, '').trimEnd()}…`;
@@ -874,6 +950,10 @@ const ymd = (d) => d.toISOString().slice(0, 10);
 // in a hand-written file, so new posts reach it without manual edits.
 function splice(path, name, lines) {
   const text = readFileSync(path, 'utf8');
+  for (const marker of [`<!-- ${name}:start`, `<!-- ${name}:end -->`]) {
+    const count = text.split(marker).length - 1;
+    if (count !== 1) throw new Error(`${path}: expected one "${marker}" marker, found ${count}`);
+  }
   const re = new RegExp(
     `(<!-- ${name}:start[^>]*-->\\n)[\\s\\S]*?(\\n[ \\t]*<!-- ${name}:end -->)`
   );
@@ -948,7 +1028,7 @@ function removeEmptyDirs(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) removeEmptyDirs(`${dir}/${entry.name}`);
   }
-  if (readdirSync(dir).length === 0) rmSync(dir);
+  if (readdirSync(dir).length === 0) rmdirSync(dir);
 }
 
 function assertAnalytics(path, html) {
@@ -1031,10 +1111,22 @@ function assertPage(path, html) {
   }
 }
 
-const posts = readdirSync(POSTS_DIR)
+// Sort the listing so ties and errors do not depend on readdir order.
+const postFiles = readdirSync(POSTS_DIR)
   .filter((f) => f.endsWith('.md'))
-  .map(parsePost)
-  .sort((a, b) => b.published - a.published);
+  .sort();
+const posts = postFiles.map(parsePost);
+
+// Two files with the same slug would overwrite each other's page.
+const slugFiles = new Map();
+for (const [i, post] of posts.entries()) {
+  const other = slugFiles.get(post.slug);
+  if (other) {
+    throw new Error(`${postFiles[i]}: slug "${post.slug}" is already used by ${other}`);
+  }
+  slugFiles.set(post.slug, postFiles[i]);
+}
+posts.sort((a, b) => b.published - a.published || a.slug.localeCompare(b.slug));
 const tagGroups = postsByTag(posts);
 
 const outputs = new Map([
@@ -1052,7 +1144,23 @@ for (const [path, text] of outputs) {
   assertPage(path, text);
 }
 
-const unexpected = filesUnder('blog/tags').filter((path) => !outputs.has(path));
+// Generated files with no source: pages for removed tags, and the page of a
+// post that was deleted or renamed. Only blog/<slug>/index.html is ours in a
+// post directory; anything else there is left alone.
+function postDirsWithoutPost() {
+  const out = [];
+  for (const entry of readdirSync('blog', { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'posts' || entry.name === 'tags') continue;
+    const path = `blog/${entry.name}/index.html`;
+    if (existsSync(path) && !outputs.has(path)) out.push(path);
+  }
+  return out;
+}
+
+const unexpected = [
+  ...filesUnder('blog/tags').filter((path) => !outputs.has(path)),
+  ...postDirsWithoutPost(),
+];
 
 if (process.argv.includes('--check')) {
   const stale = [...outputs].filter(
@@ -1065,7 +1173,13 @@ if (process.argv.includes('--check')) {
   }
   console.log(`Blog output up to date (${posts.length} posts, ${tagGroups.length} tags)`);
 } else {
-  for (const path of unexpected) rmSync(path);
+  for (const path of unexpected) {
+    rmSync(path);
+    if (!path.startsWith('blog/tags/')) {
+      const dir = path.slice(0, path.lastIndexOf('/'));
+      if (readdirSync(dir).length === 0) rmdirSync(dir);
+    }
+  }
   removeEmptyDirs('blog/tags');
   for (const [path, text] of outputs) {
     mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
