@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="JSON.stringify leaves &lt; in chart text, so &lt;/script&gt; closed Podr's inline script. Escape &lt; as \u003c, and pass a function to replace()." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="JSON.stringify is not safe inside a script tag — Kevin Coughlin" />
+    <meta property="og:description" content="JSON.stringify leaves &lt; in chart text, so &lt;/script&gt; closed Podr's inline script. Escape &lt; as \u003c, and pass a function to replace()." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-11T16:30:00Z" />
+    <meta property="article:modified_time" content="2026-12-11T16:30:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="tips" />
+    <meta property="article:tag" content="web" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="JSON.stringify is not safe inside a script tag — Kevin Coughlin" />
+    <meta name="twitter:description" content="JSON.stringify leaves &lt; in chart text, so &lt;/script&gt; closed Podr's inline script. Escape &lt; as \u003c, and pass a function to replace()." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>JSON.stringify is not safe inside a script tag — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "JSON.stringify is not safe inside a script tag",
+        "description": "JSON.stringify leaves \u003c in chart text, so \u003c/script> closed Podr's inline script. Escape \u003c as \\u003c, and pass a function to replace().",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-11T16:30:00Z",
+        "dateModified": "2026-12-11T16:30:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/json-stringify-is-not-script-safe/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>JSON.stringify is not safe inside a script tag</h1>
+        <time datetime="2026-12-11T16:30:00Z">December 11, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/tips/">tips</a></li>
+          <li><a href="/blog/tags/web/">web</a></li>
+        </ul>
+<p><a href="https://github.com/cascadiacollections/podr">Podr</a>'s production build inlines the iTunes top-podcasts chart into <code>index.html</code> as <code>&lt;script&gt;window.PODR_TOP_PODCASTS = &lt;JSON&gt;&lt;/script&gt;</code>. The chart is text publishers wrote. <code>JSON.stringify</code> leaves <code>&lt;</code> as it is, so a title containing <code>&lt;/script&gt;</code> closed that script and the rest of the string was parsed as HTML, including any <code>&lt;script&gt;</code> it carried. The change is <a href="https://github.com/cascadiacollections/podr/pull/215">podr#215</a> (<a href="https://github.com/cascadiacollections/podr/commit/98095a02f532819e17ccaae479ea0d73efebc33f"><code>98095a0</code></a>).</p>
+<h2 id="the-inline-script-closed-early">The inline script closed early</h2>
+<p><code>ApiInlinerPlugin</code>, in <code>packages/webpack-api-inliner-plugin/index.ts</code>, fetches the chart at build time. On <code>html-webpack-plugin</code>'s <code>beforeEmit</code> hook it writes one script tag per endpoint. The production endpoint in <code>webpack.config.js</code> sets <code>variableName</code> to <code>PODR_TOP_PODCASTS</code>, so the page gets <code>window.PODR_TOP_PODCASTS</code>. Before the fix the assignment was <code>JSON.stringify</code> of the fetched entry:</p>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> scriptContent</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#E69875"> =</span><span style="color:#DBBC7F"> `window.</span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">variableName</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F"> = </span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">JSON</span><span style="color:#859289">.</span><span style="color:#A7C080">stringify</span><span style="color:#D3C6AA">(entry</span><span style="color:#859289">.</span><span style="color:#D3C6AA">data)</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F">;`</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">scriptTags</span><span style="color:#859289">.</span><span style="color:#A7C080">push</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">`&#x3C;script></span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">scriptContent</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F">&#x3C;/script>`</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<p><code>JSON.stringify</code> escapes quotes, backslashes, and control characters. A <code>&lt;</code> stays a <code>&lt;</code>. The HTML parser reads the file before any of that script runs, and it closes a script element at the first <code>&lt;/script&gt;</code>. A publisher string <code>&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;</code> is then markup, including the <code>&lt;script&gt;</code> it carried. That is script injection into the home page from chart data.</p>
+<p><code>&lt;!--</code> is the other sequence. It pushes the HTML parser into the escaped script state, and the rest of <code>&lt;head&gt;</code> can be swallowed with it.</p>
+<h2 id="write--as-u003c">Write <code>&lt;</code> as <code>\u003c</code></h2>
+<p><code>toInlineScriptJson</code> still starts from <code>JSON.stringify</code>, then replaces every <code>&lt;</code> with <code>\u003c</code>:</p>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#859289;font-style:italic">/**</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * Serializes data for an inline `&#x3C;script>`. JSON.stringify leaves `&#x3C;` as it is,</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * so a string holding `&#x3C;/script>` or `&#x3C;!--` ended or derailed the element, and</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * the rest of the string ran as markup. `\u003c` is the same character to</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * JavaScript and never markup to the HTML parser.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * </span><span style="color:#E67E80;font-style:italic">@param</span><span style="color:#D3C6AA;font-style:italic"> data</span><span style="color:#859289;font-style:italic"> - The data to inline</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> * </span><span style="color:#E67E80;font-style:italic">@returns</span><span style="color:#859289;font-style:italic"> A JavaScript expression for the data</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"> */</span></span>
+<span class="line"><span style="color:#D699B6">export</span><span style="color:#E67E80"> function</span><span style="color:#A7C080"> toInlineScriptJson</span><span style="color:#D3C6AA">(data</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> unknown</span><span style="color:#D3C6AA">)</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">  return</span><span style="color:#D3C6AA"> (JSON</span><span style="color:#859289">.</span><span style="color:#A7C080">stringify</span><span style="color:#D3C6AA">(data)</span><span style="color:#E69875"> ??</span><span style="color:#DBBC7F"> 'undefined'</span><span style="color:#D3C6AA">)</span><span style="color:#859289">.</span><span style="color:#A7C080">replace</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">/&#x3C;/</span><span style="color:#E67E80">g</span><span style="color:#D3C6AA">,</span><span style="color:#DBBC7F"> '</span><span style="color:#A7C080">\\</span><span style="color:#DBBC7F">u003c'</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>\u003c</code> is <code>&lt;</code> once JavaScript parses the script. The HTML parser never sees a tag. When <code>JSON.stringify</code> returns no string, the assignment is the identifier <code>undefined</code>. The tag calls the helper:</p>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> scriptContent</span><span style="color:#859289">:</span><span style="color:#7FBBB3"> string</span><span style="color:#E69875"> =</span><span style="color:#DBBC7F"> `window.</span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">variableName</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F"> = </span><span style="color:#A7C080">${</span><span style="color:#A7C080">toInlineScriptJson</span><span style="color:#D3C6AA">(entry</span><span style="color:#859289">.</span><span style="color:#D3C6AA">data)</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F">;`</span><span style="color:#D3C6AA">;</span></span>
+<span class="line"><span style="color:#D3C6AA">scriptTags</span><span style="color:#859289">.</span><span style="color:#A7C080">push</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">`&#x3C;script></span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">scriptContent</span><span style="color:#A7C080">}</span><span style="color:#DBBC7F">&#x3C;/script>`</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<p>The inlined JSON grows by 5 bytes per <code>&lt;</code> in the chart text.</p>
+<h2 id="a-string-passed-to-replace-is-a-pattern">A string passed to <code>replace</code> is a pattern</h2>
+<p>The tags were spliced in by replacing <code>&lt;/head&gt;</code>:</p>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#D3C6AA">data</span><span style="color:#859289">.</span><span style="color:#D3C6AA">html </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> data</span><span style="color:#859289">.</span><span style="color:#D3C6AA">html</span><span style="color:#859289">.</span><span style="color:#A7C080">replace</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;/head>'</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">`</span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">scriptTags</span><span style="color:#859289">.</span><span style="color:#A7C080">join</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'</span><span style="color:#A7C080">\n</span><span style="color:#DBBC7F">'</span><span style="color:#D3C6AA">)</span><span style="color:#A7C080">}\n</span><span style="color:#DBBC7F">&#x3C;/head>`</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<p>The second argument is a replacement pattern when it is a string. <code>$$</code> inserts <code>$</code>, so <code>Mo$$ey</code> became <code>Mo$ey</code>. <code>$&amp;</code> inserts the matched text, so <code>$&amp;</code> became <code>&lt;/head&gt;</code>. <code>$'</code> is the text after the match, and <code>$`</code> is the text before it. The chart is publisher text, so those characters have to come through unchanged.</p>
+<p>The fix passes a function. Its return value is inserted as written:</p>
+<pre tabindex="0"><code class="language-ts"><span class="line"><span style="color:#859289;font-style:italic">// A function, so `$&#x26;`, `$'` and `$$` in the data are not replacement patterns</span></span>
+<span class="line"><span style="color:#D3C6AA">data</span><span style="color:#859289">.</span><span style="color:#D3C6AA">html </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> data</span><span style="color:#859289">.</span><span style="color:#D3C6AA">html</span><span style="color:#859289">.</span><span style="color:#A7C080">replace</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;/head>'</span><span style="color:#D3C6AA">, () </span><span style="color:#E69875">=></span><span style="color:#DBBC7F"> `</span><span style="color:#A7C080">${</span><span style="color:#D3C6AA">scriptTags</span><span style="color:#859289">.</span><span style="color:#A7C080">join</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'</span><span style="color:#A7C080">\n</span><span style="color:#DBBC7F">'</span><span style="color:#D3C6AA">)</span><span style="color:#A7C080">}\n</span><span style="color:#DBBC7F">&#x3C;/head>`</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<h2 id="one-script-and-the-value-comes-back">One script, and the value comes back</h2>
+<p><code>packages/webpack-api-inliner-plugin/__tests__/index.test.js</code> drives <code>beforeRun</code> and <code>beforeEmit</code> with a mocked <code>html-webpack-plugin</code>, splits the output into <code>&lt;script&gt;</code> elements the way the HTML parser would, and runs that script in a <code>vm</code> context. The test endpoint calls the variable <code>TOP</code>.</p>
+<pre tabindex="0"><code class="language-js"><span class="line"><span style="color:#859289;font-style:italic">/** The inline scripts as the HTML parser would split them */</span></span>
+<span class="line"><span style="color:#E67E80">function</span><span style="color:#A7C080"> scripts</span><span style="color:#D3C6AA">(html)</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">  return</span><span style="color:#D3C6AA"> [</span><span style="color:#E69875">...</span><span style="color:#D3C6AA">html</span><span style="color:#859289">.</span><span style="color:#A7C080">matchAll</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">/&#x3C;script></span><span style="color:#D3C6AA">([</span><span style="color:#DBBC7F">\s\S</span><span style="color:#D3C6AA">]</span><span style="color:#E69875">*?</span><span style="color:#D3C6AA">)</span><span style="color:#DBBC7F">&#x3C;</span><span style="color:#A7C080">\/</span><span style="color:#DBBC7F">script>/</span><span style="color:#E67E80">g</span><span style="color:#D3C6AA">)]</span><span style="color:#859289">.</span><span style="color:#A7C080">map</span><span style="color:#D3C6AA">((match)</span><span style="color:#E69875"> =></span><span style="color:#D3C6AA"> match[</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">]);</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The breakout fixture is a chart entry whose title is <code>Late &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; Show</code> and whose summary is <code>&lt;!-- &lt;script&gt;</code>:</p>
+<pre tabindex="0"><code class="language-js"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> html </span><span style="color:#E69875">=</span><span style="color:#E67E80"> await</span><span style="color:#A7C080"> inline</span><span style="color:#D3C6AA">(data);</span></span>
+<span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> found </span><span style="color:#E69875">=</span><span style="color:#A7C080"> scripts</span><span style="color:#D3C6AA">(html);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(found)</span><span style="color:#859289">.</span><span style="color:#A7C080">toHaveLength</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(html)</span><span style="color:#859289">.</span><span style="color:#D3C6AA">not</span><span style="color:#859289">.</span><span style="color:#A7C080">toContain</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;!--'</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> window </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> {};</span></span>
+<span class="line"><span style="color:#D3C6AA">vm</span><span style="color:#859289">.</span><span style="color:#A7C080">runInNewContext</span><span style="color:#D3C6AA">(found[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">], { window });</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(window</span><span style="color:#859289">.</span><span style="color:#D3C6AA">TOP)</span><span style="color:#859289">.</span><span style="color:#A7C080">toEqual</span><span style="color:#D3C6AA">(data);</span></span></code></pre>
+<p>The pull request records that fixture on <code>main</code>: the page got 3 scripts, one of them <code>alert(1)</code>. With the fix there is 1 script, and <code>window.TOP</code> equals the input. The second test inlines a title that holds every replacement pattern:</p>
+<pre tabindex="0"><code class="language-js"><span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> data </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> { title</span><span style="color:#859289">:</span><span style="color:#DBBC7F"> "Mo$$ey $&#x26; $' $` Talk"</span><span style="color:#D3C6AA"> };</span></span>
+<span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> html </span><span style="color:#E69875">=</span><span style="color:#E67E80"> await</span><span style="color:#A7C080"> inline</span><span style="color:#D3C6AA">(data);</span></span>
+<span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> found </span><span style="color:#E69875">=</span><span style="color:#A7C080"> scripts</span><span style="color:#D3C6AA">(html);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(found)</span><span style="color:#859289">.</span><span style="color:#A7C080">toHaveLength</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">1</span><span style="color:#D3C6AA">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">const</span><span style="color:#D3C6AA"> window </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> {};</span></span>
+<span class="line"><span style="color:#D3C6AA">vm</span><span style="color:#859289">.</span><span style="color:#A7C080">runInNewContext</span><span style="color:#D3C6AA">(found[</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">], { window });</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(window</span><span style="color:#859289">.</span><span style="color:#D3C6AA">TOP)</span><span style="color:#859289">.</span><span style="color:#A7C080">toEqual</span><span style="color:#D3C6AA">(data);</span></span>
+<span class="line"><span style="color:#A7C080">expect</span><span style="color:#D3C6AA">(html</span><span style="color:#859289">.</span><span style="color:#A7C080">endsWith</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'&#x3C;/head>&#x3C;body>&#x3C;/body>&#x3C;/html>'</span><span style="color:#D3C6AA">))</span><span style="color:#859289">.</span><span style="color:#A7C080">toBe</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">true</span><span style="color:#D3C6AA">);</span></span></code></pre>
+<p>Both tests fail on <code>main</code> and pass with the fix. The pull request reports the full Jest suite at 37 suites and 325 tests. The production webpack build was not part of that local run. It needs Node 24 and a live API at build time, and CI covers the build.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>Any time you put JSON in a <code>&lt;script&gt;</code>, escape <code>&lt;</code>.</strong> <code>JSON.stringify</code> leaves it as itself. <code>\u003c</code> is the same character to JavaScript and never markup to the HTML parser.</li>
+<li><strong>Any time you pass untrusted text as <code>replace</code>'s second argument, use a function.</strong> A string replacement expands <code>$$</code>, <code>$&amp;</code>, <code>$'</code>, and <code>$`</code>. The function's return value goes in verbatim.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
