@@ -242,6 +242,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "The artwork cache outlived the screen",
+            "url": "https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/",
+            "datePublished": "2026-12-13T16:00:00Z",
+            "dateModified": "2026-12-13T16:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "The daily job ran before the artwork existed",
             "url": "https://kevintcoughlin.com/blog/workmanager-daily-job-drift/",
             "datePublished": "2026-12-10T16:00:00Z",
@@ -271,29 +278,35 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 4,
+          "numberOfItems": 5,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "The artwork cache outlived the screen",
+              "url": "https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "The daily job ran before the artwork existed",
               "url": "https://kevintcoughlin.com/blog/workmanager-daily-job-drift/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "Game-side Perfetto traces from GDScript",
               "url": "https://kevintcoughlin.com/blog/game-side-perfetto-traces/"
             },
             {
               "@type": "ListItem",
-              "position": 3,
+              "position": 4,
               "name": "The bytes were never the cost",
               "url": "https://kevintcoughlin.com/blog/saltline-the-bytes-were-never-the-cost/"
             },
             {
               "@type": "ListItem",
-              "position": 4,
+              "position": 5,
               "name": "I shipped 11,105 icons to use 17",
               "url": "https://kevintcoughlin.com/blog/shipped-11105-icons-to-use-17/"
             }
@@ -309,8 +322,18 @@
     </header>
     <main class="shell">
       <h1>android</h1>
-      <p class="meta">4 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">5 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-13T16:00:00Z">December 13, 2026</time>
+          <h2><a href="/blog/shoutkit-android-artwork-cache-outlived-the-screen/">The artwork cache outlived the screen</a></h2>
+          <p>With a station playing and the screen off, ShoutKit for Android still held the artwork it had decoded while the listener browsed. Coil gives its memory cache back on onTrimMemory, and the system does not send TRIM_MEMORY_UI_HIDDEN while a foreground service keeps the process running. shoutkit-android#360 (875e8a2) clears that cache when the last activity stops. It also stops allocating a 512 KB buffer for a feature that is off.</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/android/" aria-current="page">android</a></li>
+            <li><a href="/blog/tags/audio/">audio</a></li>
+            <li><a href="/blog/tags/performance/">performance</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-12-10T16:00:00Z">December 10, 2026</time>
           <h2><a href="/blog/workmanager-daily-job-drift/">The daily job ran before the artwork existed</a></h2>

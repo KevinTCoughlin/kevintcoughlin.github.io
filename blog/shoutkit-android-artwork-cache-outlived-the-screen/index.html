@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ShoutKit for Android kept browsing artwork in memory during screen-off playback. The UI-hidden signal never arrives then, so the app makes its own." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The artwork cache outlived the screen — Kevin Coughlin" />
+    <meta property="og:description" content="ShoutKit for Android kept browsing artwork in memory during screen-off playback. The UI-hidden signal never arrives then, so the app makes its own." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-13T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-13T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="android" />
+    <meta property="article:tag" content="audio" />
+    <meta property="article:tag" content="performance" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="The artwork cache outlived the screen — Kevin Coughlin" />
+    <meta name="twitter:description" content="ShoutKit for Android kept browsing artwork in memory during screen-off playback. The UI-hidden signal never arrives then, so the app makes its own." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>The artwork cache outlived the screen — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "The artwork cache outlived the screen",
+        "description": "ShoutKit for Android kept browsing artwork in memory during screen-off playback. The UI-hidden signal never arrives then, so the app makes its own.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-13T16:00:00Z",
+        "dateModified": "2026-12-13T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/shoutkit-android-artwork-cache-outlived-the-screen/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>The artwork cache outlived the screen</h1>
+        <time datetime="2026-12-13T16:00:00Z">December 13, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/android/">android</a></li>
+          <li><a href="/blog/tags/audio/">audio</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+        </ul>
+<p>With a station playing and the screen off, <a href="https://github.com/cascadiacollections/shoutkit-android">ShoutKit for Android</a> still held the artwork it had decoded while the listener browsed. Coil gives its memory cache back on <code>onTrimMemory</code>, and the system does not send <code>TRIM_MEMORY_UI_HIDDEN</code> while a foreground service keeps the process running. <a href="https://github.com/cascadiacollections/shoutkit-android/pull/360">shoutkit-android#360</a> (<a href="https://github.com/cascadiacollections/shoutkit-android/commit/875e8a2a23d597bb7fabedc2fec885d02bb2f17c"><code>875e8a2</code></a>) clears that cache when the last activity stops. It also stops allocating a 512 KB buffer for a feature that is off.</p>
+<h2 id="why-memory-with-the-screen-off-matters-now">Why memory with the screen off matters now</h2>
+<p>A radio app spends most of its life with no UI. The process stays alive because a <code>mediaPlayback</code> foreground service is playing, and nothing is drawn. Android 18 gives a process in that state a per-process memory limit, for every app, <a href="https://developer.android.com/about/versions/18/features-and-changes">whatever its <code>targetSdkVersion</code></a>. <code>mediaPlayback</code> is one of the service types it covers; only visible UI and the <code>camera</code>, <code>microphone</code> and <code>phoneCall</code> types are exempt. The limit is soft. Crossing it does not kill the app, but the kernel starts evicting the app's cold file-backed pages and compressing its idle heap into zRAM, so the app runs slower. It is <a href="https://developer.android.com/blog/posts/the-first-beta-of-android-18">rolling out in stages during the beta</a>, so a Beta 1 device may not enforce it yet. Memory that only the UI needs should be given back when the UI goes away.</p>
+<p>Nothing in the app reacted to the UI going away. That left two things that were not needed with the screen off.</p>
+<h2 id="the-signal-that-never-comes">The signal that never comes</h2>
+<p><code>AppImageLoader</code> builds Coil with its default memory cache, a fraction of the heap limit. Coil 3.6.3 gives that cache back on <code>onTrimMemory</code>. The usual &quot;the UI is gone&quot; callback is <code>TRIM_MEMORY_UI_HIDDEN</code>. The system does not send it while a foreground service keeps the process running, which is exactly the case here. The artwork from a browsing session stayed resident for as long as the radio played.</p>
+<p>So the app makes its own signal from activity lifecycle callbacks:</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#E69875">internal</span><span style="color:#E67E80"> class</span><span style="color:#7FBBB3"> UiPresence</span><span style="color:#D3C6AA">(</span><span style="color:#E69875">private</span><span style="color:#E67E80"> val</span><span style="color:#D3C6AA"> onHidden: () </span><span style="color:#E67E80">-></span><span style="color:#D3C6AA"> Unit) : </span><span style="color:#7FBBB3">Application</span><span style="color:#D3C6AA">.</span><span style="color:#A7C080">ActivityLifecycleCallbacks</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">    private</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> startedActivities </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">    override</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> onActivityStarted</span><span style="color:#D3C6AA">(activity: </span><span style="color:#7FBBB3">Activity</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        startedActivities</span><span style="color:#E69875">++</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E69875">    override</span><span style="color:#E67E80"> fun</span><span style="color:#A7C080"> onActivityStopped</span><span style="color:#D3C6AA">(activity: </span><span style="color:#7FBBB3">Activity</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // A stop this class never saw the start of (registered late) must not go negative.</span></span>
+<span class="line"><span style="color:#D3C6AA">        startedActivities </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> (startedActivities </span><span style="color:#E69875">-</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">).</span><span style="color:#A7C080">coerceAtLeast</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> (startedActivities </span><span style="color:#E69875">==</span><span style="color:#D699B6"> 0</span><span style="color:#E69875"> &#x26;&#x26;</span><span style="color:#E69875"> !</span><span style="color:#D3C6AA">activity.isChangingConfigurations) </span><span style="color:#A7C080">onHidden</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // ...the other callbacks do nothing...</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>It counts started activities. When the count reaches zero, no UI is on screen. Two cases do not count as hiding. A rotation stops the activity to recreate it, so <code>isChangingConfigurations</code> rules it out. Moving from one activity to another starts the next before stopping the last, so the count never reaches zero.</p>
+<h2 id="release-only-what-the-ui-can-rebuild">Release only what the UI can rebuild</h2>
+<p><code>SirApp</code> registers it in <code>onCreate</code>:</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#859289;font-style:italic">// With no activity on screen, give back the artwork only the UI was using. Playback,</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// its notification and its controllers do not go through this.</span></span>
+<span class="line"><span style="color:#A7C080">registerActivityLifecycleCallbacks</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">UiPresence</span><span style="color:#D3C6AA">(AppImageLoader::</span><span style="color:#A7C080">releaseMemoryCache</span><span style="color:#D3C6AA">))</span></span></code></pre>
+<p><code>releaseMemoryCache()</code> clears Coil's memory cache and nothing else:</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#859289;font-style:italic">// The loader handed to Coil as its singleton, so [releaseMemoryCache] can reach its cache</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// without asking Coil for the singleton (which would build one in a UI-less process).</span></span>
+<span class="line"><span style="color:#7FBBB3">@Volatile</span></span>
+<span class="line"><span style="color:#E69875">private</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> current: </span><span style="color:#7FBBB3">WeakReference</span><span style="color:#D3C6AA">&#x3C;</span><span style="color:#7FBBB3">ImageLoader</span><span style="color:#D3C6AA">>? </span><span style="color:#E69875">=</span><span style="color:#D699B6"> null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">fun</span><span style="color:#A7C080"> releaseMemoryCache</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#D3C6AA">    current?.</span><span style="color:#A7C080">get</span><span style="color:#D3C6AA">()?.memoryCache?.</span><span style="color:#A7C080">clear</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The weak reference is there for one case. If no screen has loaded an image yet, asking Coil for its singleton would build an image loader just to clear an empty cache. With the reference, that case does nothing.</p>
+<p>The cache only holds decoded images kept for reuse. Images a screen is still showing are held by that screen. The disk cache is untouched, and the cache's size limit is unchanged, so it refills when the listener opens the app again. The notification and lock-screen artwork are loaded by the media session, not by this loader.</p>
+<h2 id="512-kb-for-a-feature-that-is-off">512 KB for a feature that is off</h2>
+<p>The playback service owns a time-shift buffer, a <code>CircularByteBuffer</code> for seeking back in a live stream. It was allocated when the service was created. <code>SEEKBACK_ENABLED</code> is <code>false</code>, so nothing ever wrote to it, and the service held 512 KB (<code>REPLAY_BUFFER_SIZE = 524_288</code>) for its whole life.</p>
+<p>The array is now allocated by the first write:</p>
+<pre tabindex="0"><code class="language-kotlin"><span class="line"><span style="color:#859289;font-style:italic">// Allocated by the first write, not at construction: a service holds one of these for its</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// whole life, and one that never time-shifts (a direct-read player) must not pay for it.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// Guarded by [lock]. Kept across [clear] so a station change does not reallocate it.</span></span>
+<span class="line"><span style="color:#E69875">private</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> storage: </span><span style="color:#7FBBB3">ByteArray</span><span style="color:#D3C6AA">? </span><span style="color:#E69875">=</span><span style="color:#D699B6"> null</span></span></code></pre>
+<p>The read path cannot meet a missing array: unread bytes exist only after a write, and the first write allocates. <code>clear()</code> keeps the array, so changing station does not allocate a new one.</p>
+<h2 id="checked-and-left-alone">Checked, and left alone</h2>
+<ul>
+<li>The level meter already stops with the activity (<code>repeatOnLifecycle(STARTED)</code>).</li>
+<li>Tearing down the service already releases everything it holds.</li>
+<li>The app's other caches are LRU-bounded.</li>
+</ul>
+<h2 id="tests">Tests</h2>
+<p><code>UiPresenceTest</code> covers the last activity stopping, every return to the background, moving between two activities, a rotation, and a stop without a matching start. <code>AppImageLoaderTest</code> covers the release. <code>UiHiddenMemoryTest</code> runs the real <code>SirApp</code> and service through five background cycles. The cache is cleared each time, and the player instance, <code>playWhenReady</code> and the media item stay the same. The test fails without the hook. Two <code>CircularByteBufferTest</code> cases cover the lazy allocation.</p>
+<h2 id="numbers">Numbers</h2>
+<p>I used a Pixel 10 on Android 17 (API 37.2) with an R8-minified benchmark build. Each run was three cycles of browsing, then Home, while playing. PSS was read 20 seconds after Home.</p>
+<table>
+<thead>
+<tr><th></th><th>Before</th><th>After</th></tr>
+</thead>
+<tbody>
+<tr><td>Total PSS</td><td>66.8–67.6 MB</td><td>58.2–63.2 MB</td></tr>
+<tr><td>Graphics</td><td>18.4 MB</td><td>14.9–16.6 MB</td></tr>
+<tr><td>Playback</td><td>playing</td><td>playing</td></tr>
+</tbody>
+</table>
+<p>That is a small saving. The Browse list I used has little artwork, and the before and after columns come from separate process launches.</p>
+<p>Those runs pressed Home with the screen on, so I also measured with the screen off, the case the change is for. I used the same phone and build, with one run per build. I chose the Jazz genre, scrolled its list, played a station and opened the player. In the foreground, both builds used 134 MB. Then I pressed the sleep key and read PSS 30 and 60 seconds later. The station was still playing at every read.</p>
+<table>
+<thead>
+<tr><th></th><th>Before</th><th>After</th></tr>
+</thead>
+<tbody>
+<tr><td>Total PSS at 30 s</td><td>63.0 MB</td><td>63.3 MB</td></tr>
+<tr><td>Total PSS at 60 s</td><td>65.9 MB</td><td>62.7 MB</td></tr>
+<tr><td>Graphics</td><td>18.1 MB</td><td>15.1 MB</td></tr>
+</tbody>
+</table>
+<p>Turning the screen off stops the activity, just as Home does, so the hook runs. Graphics was 3 MB lower after the change at both reads, close to the Home runs. The two total readings differed by about as much as the noise between them. Most of the drop from 134 MB is the system freeing the UI's graphics buffers, which happens with or without this change.</p>
+<h2 id="not-tested">Not tested</h2>
+<ul>
+<li>Android 18 itself: I have no device with it. This Android 17 build already answers <code>adb shell am memory-limiter status</code>. It reports limits on, and for a process with no visible UI a <code>memHigh</code> of 3,686 MB and a <code>memMax</code> of 4,096 MB. The app used 63 MB. <code>dumpsys meminfo</code> showed no <code>Limit</code> row. I can't tell from here whether Android 18 sets lower limits.</li>
+<li>Bluetooth route changes, Cast handoff, Android Auto and Wear.</li>
+</ul>
+<p>The change does not touch how those play.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>A foreground service hides <code>TRIM_MEMORY_UI_HIDDEN</code>.</strong> If the process stays alive for playback, build the UI-hidden signal from activity callbacks, and rule out rotation.</li>
+<li><strong>Release only what the UI can rebuild, from code that can run any number of times.</strong> A reuse cache qualifies. Anything playback reads does not.</li>
+<li><strong>Don't build a singleton just to clear it.</strong> Keep a weak reference to the instance you handed over.</li>
+<li><strong>Allocate for a feature when it is first used.</strong> A buffer for a disabled feature cost 512 KB for as long as the service ran.</li>
+<li><strong>Report a small saving as small.</strong> On a Browse list with little artwork, I measured 3.6 to 9.4 MB of PSS after Home and 3 MB of graphics memory with the screen off.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
