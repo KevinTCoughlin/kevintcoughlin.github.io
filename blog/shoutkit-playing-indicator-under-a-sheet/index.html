@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ShoutKit's playing indicator kept animating behind the Now Playing sheet, since a sheet leaves the scene active. Core Animation cut its main-thread cost to 0." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/shoutkit-playing-indicator-under-a-sheet/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="A sheet does not pause a TimelineView — Kevin Coughlin" />
+    <meta property="og:description" content="ShoutKit's playing indicator kept animating behind the Now Playing sheet, since a sheet leaves the scene active. Core Animation cut its main-thread cost to 0." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/shoutkit-playing-indicator-under-a-sheet/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-12T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-12T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="ios" />
+    <meta property="article:tag" content="performance" />
+    <meta property="article:tag" content="swift" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="A sheet does not pause a TimelineView — Kevin Coughlin" />
+    <meta name="twitter:description" content="ShoutKit's playing indicator kept animating behind the Now Playing sheet, since a sheet leaves the scene active. Core Animation cut its main-thread cost to 0." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>A sheet does not pause a TimelineView — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "A sheet does not pause a TimelineView",
+        "description": "ShoutKit's playing indicator kept animating behind the Now Playing sheet, since a sheet leaves the scene active. Core Animation cut its main-thread cost to 0.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-12T16:00:00Z",
+        "dateModified": "2026-12-12T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/shoutkit-playing-indicator-under-a-sheet/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/shoutkit-playing-indicator-under-a-sheet/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>A sheet does not pause a TimelineView</h1>
+        <time datetime="2026-12-12T16:00:00Z">December 12, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/ios/">ios</a></li>
+          <li><a href="/blog/tags/performance/">performance</a></li>
+          <li><a href="/blog/tags/swift/">swift</a></li>
+        </ul>
+<p>The three small bars over the playing station's artwork in <a href="https://github.com/cascadiacollections/shoutkit">ShoutKit</a> used 2 to 3.5% of a core on the main thread, for as long as a station played. That included the time they were covered by the Now Playing sheet, where nobody could see them. <a href="https://github.com/cascadiacollections/shoutkit/pull/315">shoutkit#315</a> (<a href="https://github.com/cascadiacollections/shoutkit/commit/9f72e49e37decade14fe7f5e9dd947032e85277b"><code>9f72e49</code></a>) animates them with Core Animation instead. The main thread went to 0.0%.</p>
+<h2 id="what-was-left-after-the-meter">What was left after the meter</h2>
+<p><a href="https://github.com/cascadiacollections/shoutkit/pull/314">shoutkit#314</a> moved the level meter off SwiftUI. To see what else moved, I profiled with Show Visualizer off, so the meter was not drawing at all. The setup was an iPhone 18 Pro (iOS 27.3), a Release build with <code>Shipping.xcconfig</code>, the built-in speaker, one live MP3 stream and <code>xctrace</code> Time Profiler. The main thread still used 2 to 3.5% of a core. It did so on Listen Now, the station list, and with Now Playing covering the list. The cost was <code>PlayingIndicator</code>.</p>
+<h2 id="eight-updates-a-second-behind-the-sheet">Eight updates a second, behind the sheet</h2>
+<p>The indicator was a <code>TimelineView</code> driving a sine wave:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#D3C6AA">TimelineView(.animation(minimumInterval: </span><span style="color:#D699B6">0.12</span><span style="color:#D3C6AA">, paused: isPaused)) { timeline </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> time </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> timeline.date.timeIntervalSinceReferenceDate</span></span>
+<span class="line"><span style="color:#D3C6AA">    HStack(alignment: .bottom, spacing: </span><span style="color:#D699B6">2</span><span style="color:#D3C6AA">) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        ForEach(</span><span style="color:#D699B6">0</span><span style="color:#E69875"> ..&#x3C;</span><span style="color:#D699B6"> 3</span><span style="color:#D3C6AA">, id: \.</span><span style="color:#E67E80">self</span><span style="color:#D3C6AA">) { index </span><span style="color:#E67E80">in</span></span>
+<span class="line"><span style="color:#D3C6AA">            Capsule()</span></span>
+<span class="line"><span style="color:#D3C6AA">                .fill(color)</span></span>
+<span class="line"><span style="color:#D3C6AA">                .frame(width: </span><span style="color:#D699B6">3</span><span style="color:#D3C6AA">, height: barHeight(index: index, time: time))</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">private</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> barHeight</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">index</span><span style="color:#D3C6AA">: </span><span style="color:#7FBBB3">Int</span><span style="color:#D3C6AA">, </span><span style="color:#A7C080">time</span><span style="color:#D3C6AA">: TimeInterval) </span><span style="color:#E69875">-></span><span style="color:#D3C6AA"> CGFloat {</span></span>
+<span class="line"><span style="color:#E67E80">    guard</span><span style="color:#E69875"> !</span><span style="color:#D3C6AA">isPaused </span><span style="color:#E67E80">else</span><span style="color:#D3C6AA"> { </span><span style="color:#E67E80">return</span><span style="color:#D699B6"> 6</span><span style="color:#D3C6AA"> }</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> phase </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> time </span><span style="color:#E69875">*</span><span style="color:#D699B6"> 6</span><span style="color:#E69875"> +</span><span style="color:#7FBBB3"> Double</span><span style="color:#D3C6AA">(index) </span><span style="color:#E69875">*</span><span style="color:#D699B6"> 1.7</span></span>
+<span class="line"><span style="color:#E67E80">    let</span><span style="color:#D3C6AA"> normalized </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> (sin(phase) </span><span style="color:#E69875">+</span><span style="color:#D699B6"> 1</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">/</span><span style="color:#D699B6"> 2</span><span style="color:#859289;font-style:italic"> // 0...1</span></span>
+<span class="line"><span style="color:#E67E80">    return</span><span style="color:#D699B6"> 4</span><span style="color:#E69875"> +</span><span style="color:#D3C6AA"> normalized </span><span style="color:#E69875">*</span><span style="color:#D699B6"> 10</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>A minimum interval of 0.12 seconds is about eight ticks a second. Each tick is a SwiftUI graph update, a layout pass and a commit, and in this view tree each one takes a few milliseconds.</p>
+<p>The indicator already tried not to waste them. An August change paused it when the scene was not active:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">private</span><span style="color:#E67E80"> var</span><span style="color:#D3C6AA"> isPaused: </span><span style="color:#7FBBB3">Bool</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">    !</span><span style="color:#D3C6AA">isAnimating </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> reduceMotion </span><span style="color:#E69875">||</span><span style="color:#D3C6AA"> scenePhase </span><span style="color:#E69875">!=</span><span style="color:#D3C6AA"> .active</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>That covers a locked screen and a backgrounded app. It does not cover a sheet. Presenting a sheet does not change <code>scenePhase</code>: the scene is still foreground and active, and only part of the view tree is covered. Now Playing is a sheet. A listener with the screen on is mostly looking at Now Playing, so the indicator under it kept ticking where nobody could see it.</p>
+<h2 id="three-layers-and-one-animation-each">Three layers and one animation each</h2>
+<p><code>PlayingIndicator</code> now hosts <code>PlayingIndicatorBarsView</code>: three <code>CALayer</code>s anchored at the bottom. Each has one repeating, auto-reversing animation on its height:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E67E80">let</span><span style="color:#D3C6AA"> animation </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> CABasicAnimation(keyPath: </span><span style="color:#DBBC7F">"bounds.size.height"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.fromValue </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> PlayingIndicatorLayout.heights.lowerBound</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.toValue </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> PlayingIndicatorLayout.heights.upperBound</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.duration </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> PlayingIndicatorLayout.halfCycle</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.autoreverses </span><span style="color:#E69875">=</span><span style="color:#D699B6"> true</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.repeatCount </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> .</span><span style="color:#83C092">infinity</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.timingFunction </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> CAMediaTimingFunction(name: .easeInEaseOut)</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.timeOffset </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> PlayingIndicatorLayout.timeOffset(forBar: index)</span></span>
+<span class="line"><span style="color:#D3C6AA">animation.isRemovedOnCompletion </span><span style="color:#E69875">=</span><span style="color:#D699B6"> false</span></span>
+<span class="line"><span style="color:#D3C6AA">bar.</span><span style="color:#A7C080">add</span><span style="color:#D3C6AA">(animation, forKey: Self.animationKey)</span></span></code></pre>
+<p>The render server runs these. The app does nothing per frame, whether the bars are visible or covered by a sheet. Covered bars cost no main-thread time, so the sheet case no longer needs its own pause.</p>
+<h2 id="the-same-motion-without-the-sine">The same motion, without the sine</h2>
+<p>The old wave was <code>4 + 10 * (sin(6t + 1.7i) + 1) / 2</code>. That gives heights from 4 to 14 points, a period of 2π/6, about 1.05 seconds, and each bar 1.7/6 of a second ahead of the one before it. The layout keeps those numbers:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> heights: </span><span style="color:#7FBBB3">ClosedRange</span><span style="color:#D3C6AA">&#x3C;CGFloat> </span><span style="color:#E69875">=</span><span style="color:#D699B6"> 4</span><span style="color:#E69875"> ...</span><span style="color:#D699B6"> 14</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// One rise, or one fall. A bar's full cycle is twice this.</span></span>
+<span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> let</span><span style="color:#D3C6AA"> halfCycle: CFTimeInterval </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> .</span><span style="color:#83C092">pi</span><span style="color:#E69875"> /</span><span style="color:#D699B6"> 6</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// How far each bar runs ahead of the one before it, so the three never</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// move together.</span></span>
+<span class="line"><span style="color:#E69875">static</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> timeOffset</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">forBar</span><span style="color:#D3C6AA"> index: </span><span style="color:#7FBBB3">Int</span><span style="color:#D3C6AA">) </span><span style="color:#E69875">-></span><span style="color:#D3C6AA"> CFTimeInterval {</span></span>
+<span class="line"><span style="color:#7FBBB3">    Double</span><span style="color:#D3C6AA">(index) </span><span style="color:#E69875">*</span><span style="color:#D699B6"> 1.7</span><span style="color:#E69875"> /</span><span style="color:#D699B6"> 6</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>An ease-in-out curve between the two heights, reversing at each end, follows a sine closely. <code>timeOffset</code> starts each bar partway through its cycle, which gives the stagger. A test checks the layout, the stagger, and that the bars animate only while playing and in a window.</p>
+<h2 id="core-animation-drops-animations">Core Animation drops animations</h2>
+<p>Core Animation removes a layer's animations when its view leaves the window, and when the app goes to the background. The SwiftUI version restarted on its own. The layer version has to put its animations back:</p>
+<pre tabindex="0"><code class="language-swift"><span class="line"><span style="color:#859289;font-style:italic">/// Core Animation drops a layer's animations when its view leaves the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// window or the app goes to the background, so put them back whenever</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">/// the view is on screen again.</span></span>
+<span class="line"><span style="color:#E69875">override</span><span style="color:#E67E80"> func</span><span style="color:#A7C080"> didMoveToWindow</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#D3C6AA">    super.didMoveToWindow()</span></span>
+<span class="line"><span style="color:#D3C6AA">    updateAnimations()</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p><code>updateAnimations()</code> removes the animation when the indicator is paused or has no window. Otherwise it adds the animation, but only if the layer does not already have it, so a SwiftUI update does not restart the bars mid-cycle. The indicator still rests when the station is not playing, under Reduce Motion, and when the scene is not active.</p>
+<h2 id="numbers">Numbers</h2>
+<p>Show Visualizer was off, so the level meter was not in these numbers. The runs were 45 to 60 seconds, not the five minutes I used for the meter.</p>
+<table>
+<thead>
+<tr><th></th><th>main</th><th>#315</th></tr>
+</thead>
+<tbody>
+<tr><td>Now Playing open: main thread, % of one core</td><td>3.5, 2.8</td><td>0.0, 0.0</td></tr>
+<tr><td>Now Playing open: process CPU, % of one core</td><td>4.4, 3.7</td><td>0.45, 0.45</td></tr>
+<tr><td>Listen Now: main thread, % of one core</td><td>2.1</td><td>0.0</td></tr>
+<tr><td>Listen Now: process CPU, % of one core</td><td>2.4</td><td>1.4</td></tr>
+</tbody>
+</table>
+<p>Process CPU includes the audio render thread. The profiler sampled that thread at anywhere from 0 to 1% between otherwise identical runs, so the main-thread rows are the comparison to trust. Background streaming was not measured again: the indicator already rested there.</p>
+<h2 id="not-done">Not done</h2>
+<p>The indicator was checked on the device, on the playing station's tile and in the mini player. Two things were not run. One is the by-hand playback checks: a call or Siri interrupting, route changes, lock-screen controls, resume after background. The other is a look at the indicator after returning from the background, which is when <code>didMoveToWindow</code> has to put the animations back.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong><code>scenePhase</code> is not visibility.</strong> A sheet covers the view and leaves the scene active. A pause tied to <code>scenePhase</code> keeps running under it.</li>
+<li><strong>Give a repeating decoration to Core Animation.</strong> <code>repeatCount = .infinity</code> with <code>autoreverses</code> costs the app nothing per frame, visible or covered.</li>
+<li><strong>Put the animations back in <code>didMoveToWindow</code>.</strong> Core Animation drops them when the view leaves its window or the app goes to the background. Check that the animation is missing before adding it, so an update does not restart the motion.</li>
+<li><strong>Turn off the biggest cost before profiling the next one.</strong> With the meter on, this 3% was noise under 18%.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
