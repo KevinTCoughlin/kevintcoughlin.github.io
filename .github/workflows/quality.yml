@@ -23,6 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
       - name: Stage site assets
         run: bash scripts/stage-site.sh _site
 
@@ -43,14 +48,22 @@ jobs:
         --cache --max-cache-age 1d
         --cache-exclude-status '503'
         --no-progress
-        --root-dir ${{ github.workspace }}
+        --root-dir ${{ github.workspace }}/_site
         --exclude '^http://localhost'
         --exclude '^https://(www\.)?linkedin\.com/'
         --accept 200,206,301,302,403,429
-        --remap 'https://kevintcoughlin.com/blog/ file://${{ github.workspace }}/blog/'
-        'index.html' 'README.md' 'sitemap.xml'
+        --remap 'https://kevintcoughlin.com/blog/ file://${{ github.workspace }}/_site/blog/'
+        '_site/index.html' 'README.md' '_site/sitemap.xml'
     steps:
       - uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Stage site assets
+        run: bash scripts/stage-site.sh _site
 
       - name: Restore lychee cache
         uses: actions/cache@v6
@@ -64,7 +77,8 @@ jobs:
       # URLs are excluded rather than 999 being accepted for every host.
       #
       # sitemap.xml uses absolute blog URLs. A new post 404s on the live site
-      # until this commit is deployed, so check /blog/ against the files here.
+      # until this commit is deployed, so remap /blog/ onto the staged pages.
+      # Root-relative links resolve against _site, where the build wrote them.
       #
       # lychee 0.24 retries transport errors and HTTP 429, not a rejected 503.
       # https://bauhaus.cascadiacollections.workers.dev/api/feed.atom returned

@@ -1,5 +1,6 @@
 node_modules/
 _site/
+.blog-build/
 *.log
 .eslintcache
 .DS_Store
@@ -10,3 +11,9 @@ _site/
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+
+# Rendered by scripts/blog.js during the Pages build. Sources are blog/posts/.
+/blog/index.html
+/blog/feed.atom
+/blog/tags/
+/blog/*/index.html
