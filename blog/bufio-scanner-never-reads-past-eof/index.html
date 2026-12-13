@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A Scanner that has reached EOF never reads again, so a map vote saw no lines and picked a random map. The console offset was where the buffer stopped." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/bufio-scanner-never-reads-past-eof/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="A Scanner that reached EOF never reads again — Kevin Coughlin" />
+    <meta property="og:description" content="A Scanner that has reached EOF never reads again, so a map vote saw no lines and picked a random map. The console offset was where the buffer stopped." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/bufio-scanner-never-reads-past-eof/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-08T16:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-08T16:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="golang" />
+    <meta property="article:tag" content="minecraft" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="A Scanner that reached EOF never reads again — Kevin Coughlin" />
+    <meta name="twitter:description" content="A Scanner that has reached EOF never reads again, so a map vote saw no lines and picked a random map. The console offset was where the buffer stopped." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>A Scanner that reached EOF never reads again — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "A Scanner that reached EOF never reads again",
+        "description": "A Scanner that has reached EOF never reads again, so a map vote saw no lines and picked a random map. The console offset was where the buffer stopped.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-08T16:00:00Z",
+        "dateModified": "2026-12-08T16:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/bufio-scanner-never-reads-past-eof/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/bufio-scanner-never-reads-past-eof/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>A Scanner that reached EOF never reads again</h1>
+        <time datetime="2026-12-08T16:00:00Z">December 8, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/golang/">golang</a></li>
+          <li><a href="/blog/tags/minecraft/">minecraft</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p>In <a href="https://github.com/KevinTCoughlin/mc-dad-server">mc-dad-server</a>, the map vote and the console both tail <code>logs/latest.log</code>. <code>vote.TailLog</code> called <code>Seek</code> to the end and polled a <a href="https://pkg.go.dev/bufio#Scanner"><code>bufio.Scanner</code></a>. <a href="https://pkg.go.dev/bufio#Scanner">Scanning stops unrecoverably at EOF</a>, so no line written during the vote was seen. Every vote ended with no votes and a random map. The console saved the file position after <code>Scan</code> as the next offset, so of several lines written together only the first was shown, and a half-written line could be returned. The fix is <a href="https://github.com/KevinTCoughlin/mc-dad-server/pull/92">mc-dad-server#92</a> (<a href="https://github.com/KevinTCoughlin/mc-dad-server/commit/1e7d811a92a8c9309136956025de38d7a3ba5c0b"><code>1e7d811</code></a>).</p>
+<h2 id="the-vote-scanner-had-already-finished">The vote scanner had already finished</h2>
+<p><code>TailLog</code> seeks to the end, then scans. The retry calls <code>Scan</code> again on that same scanner:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#D3C6AA">        scanner </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> bufio.</span><span style="color:#A7C080">NewScanner</span><span style="color:#D3C6AA">(f)</span></span>
+<span class="line"><span style="color:#E67E80">        for</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">            for</span><span style="color:#D3C6AA"> scanner.</span><span style="color:#A7C080">Scan</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#E67E80">                select</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">                case</span><span style="color:#D3C6AA"> ch </span><span style="color:#E69875">&#x3C;-</span><span style="color:#D3C6AA"> scanner.</span><span style="color:#A7C080">Text</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">                case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">ctx.</span><span style="color:#A7C080">Done</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">                    return</span></span>
+<span class="line"><span style="color:#D3C6AA">                }</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">            // No more data — wait and retry.</span></span>
+<span class="line"><span style="color:#E67E80">            select</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">            case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">ctx.</span><span style="color:#A7C080">Done</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">                return</span></span>
+<span class="line"><span style="color:#E67E80">            case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">time.</span><span style="color:#A7C080">After</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">250</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA"> time.Millisecond):</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span></code></pre>
+<p>The file is already at EOF, so the first <code>Scan</code> returns false. <a href="https://pkg.go.dev/bufio#Scanner.Err"><code>Scanner.Err</code></a> is nil for EOF, and every later <code>Scan</code> returns false too. <code>RunVote</code> reads that channel until the vote window ends. Nothing arrives. An empty tally is no votes, and <code>pickWinner</code> then chooses a random candidate:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#859289;font-style:italic">// pickWinner returns the map with the most votes. Ties are broken randomly.</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">// If no votes were cast, a random candidate is chosen.</span></span>
+<span class="line"><span style="color:#E67E80">func</span><span style="color:#A7C080"> pickWinner</span><span style="color:#D3C6AA">(candidates []</span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">, tally </span><span style="color:#83C092">map</span><span style="color:#D3C6AA">[</span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">]</span><span style="color:#7FBBB3">int</span><span style="color:#D3C6AA">) </span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#A7C080"> len</span><span style="color:#D3C6AA">(tally) </span><span style="color:#E69875">==</span><span style="color:#D699B6"> 0</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">        return</span><span style="color:#D3C6AA"> candidates[rand.</span><span style="color:#A7C080">IntN</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">len</span><span style="color:#D3C6AA">(candidates))]</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span></code></pre>
+<p>The replacement is one <a href="https://pkg.go.dev/bufio#Reader"><code>bufio.Reader</code></a> on the open file. <code>ReadBytes('\n')</code> returns <code>io.EOF</code> when the newline is not there yet, and those bytes stay in <code>pending</code> until a later read finishes the line:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#859289;font-style:italic">        // Not a bufio.Scanner: once a Scanner reaches EOF it never reads</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // again, and this starts at EOF. A bufio.Reader reads on from the</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // file each time it is asked, so lines written later are seen.</span></span>
+<span class="line"><span style="color:#D3C6AA">        r </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> bufio.</span><span style="color:#A7C080">NewReader</span><span style="color:#D3C6AA">(f)</span></span>
+<span class="line"><span style="color:#E69875">        var</span><span style="color:#D3C6AA"> pending []</span><span style="color:#7FBBB3">byte</span></span>
+<span class="line"><span style="color:#E67E80">        for</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">            chunk, err </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> r.</span><span style="color:#A7C080">ReadBytes</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'\n'</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">            pending </span><span style="color:#E69875">=</span><span style="color:#A7C080"> append</span><span style="color:#D3C6AA">(pending, chunk</span><span style="color:#E69875">...</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">            if</span><span style="color:#D3C6AA"> err </span><span style="color:#E69875">==</span><span style="color:#D699B6"> nil</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">                line </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> strings.</span><span style="color:#A7C080">TrimRight</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">(pending), </span><span style="color:#DBBC7F">"</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#D3C6AA">                pending </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> pending[:</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">]</span></span>
+<span class="line"><span style="color:#E67E80">                select</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">                case</span><span style="color:#D3C6AA"> ch </span><span style="color:#E69875">&#x3C;-</span><span style="color:#D3C6AA"> line:</span></span>
+<span class="line"><span style="color:#E67E80">                case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">ctx.</span><span style="color:#A7C080">Done</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">                    return</span></span>
+<span class="line"><span style="color:#D3C6AA">                }</span></span>
+<span class="line"><span style="color:#E67E80">                continue</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#E67E80">            if</span><span style="color:#E69875"> !</span><span style="color:#D3C6AA">errors.</span><span style="color:#A7C080">Is</span><span style="color:#D3C6AA">(err, io.EOF) {</span></span>
+<span class="line"><span style="color:#E67E80">                return</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">            // At the end of what has been written so far. A line without</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">            // its newline yet stays in pending until the rest arrives.</span></span>
+<span class="line"><span style="color:#E67E80">            select</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E67E80">            case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">ctx.</span><span style="color:#A7C080">Done</span><span style="color:#D3C6AA">():</span></span>
+<span class="line"><span style="color:#E67E80">                return</span></span>
+<span class="line"><span style="color:#E67E80">            case</span><span style="color:#E69875"> &#x3C;-</span><span style="color:#D3C6AA">time.</span><span style="color:#A7C080">After</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">250</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA"> time.Millisecond):</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span></code></pre>
+<p><code>TestTailLogReadsLinesWrittenAfterItStarts</code> lets the tail reach the end, then appends two chat lines and expects both. It also writes one line in two parts, <code>[12:00:02] [Server thread/INFO]: &lt;Ste</code> and then <code>ve&gt; 3\n</code>, and expects <code>[12:00:02] [Server thread/INFO]: &lt;Steve&gt; 3</code>.</p>
+<h2 id="the-next-offset-was-where-the-buffer-stopped">The next offset was where the buffer stopped</h2>
+<p>Each console poll opens the log, seeks to the saved offset, and used to take one line from a new scanner. The offset it kept was the file position after that <code>Scan</code>:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#D3C6AA">        scanner </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> bufio.</span><span style="color:#A7C080">NewScanner</span><span style="color:#D3C6AA">(f)</span></span>
+<span class="line"><span style="color:#D3C6AA">        scanner.</span><span style="color:#A7C080">Buffer</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">make</span><span style="color:#D3C6AA">([]</span><span style="color:#7FBBB3">byte</span><span style="color:#D3C6AA">, </span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">, scanBufInitial), scanBufMax)</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> scanner.</span><span style="color:#A7C080">Scan</span><span style="color:#D3C6AA">() {</span></span>
+<span class="line"><span style="color:#D3C6AA">            line </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> scanner.</span><span style="color:#A7C080">Text</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">            newOffset, err </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Seek</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">0</span><span style="color:#D3C6AA">, io.SeekCurrent)</span></span>
+<span class="line"><span style="color:#E67E80">            if</span><span style="color:#D3C6AA"> err </span><span style="color:#E69875">!=</span><span style="color:#D699B6"> nil</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">                _ </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Close</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">                time.</span><span style="color:#A7C080">Sleep</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">100</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA"> time.Millisecond)</span></span>
+<span class="line"><span style="color:#E67E80">                continue</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#D3C6AA">            _ </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Close</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">            return</span><span style="color:#7FBBB3"> logReadMsg</span><span style="color:#D3C6AA">{line: line, offset: newOffset}</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span></code></pre>
+<p>The <a href="https://pkg.go.dev/bufio#Scanner">Scanner docs</a> say that when a scan stops, the reader may have advanced arbitrarily far past the last token. <code>Seek</code> reports that position. Lines that shared the read are skipped on the next poll. <a href="https://pkg.go.dev/bufio#ScanLines"><code>ScanLines</code></a> also returns the last non-empty line at EOF even when it has no newline, so a line still being written could come back as finished.</p>
+<p>The next offset is the saved offset plus the length of that chunk. A chunk with no newline is left for the next poll:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#859289;font-style:italic">        // Read one line and count its bytes. The file position after a</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // bufio read is wherever its buffer stopped, often several lines</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // on, so it cannot be the next offset. A line with no newline yet</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">        // is still being written: leave it for a later poll.</span></span>
+<span class="line"><span style="color:#D3C6AA">        chunk, err </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> bufio.</span><span style="color:#A7C080">NewReaderSize</span><span style="color:#D3C6AA">(f, scanBufInitial).</span><span style="color:#A7C080">ReadBytes</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">'\n'</span><span style="color:#D3C6AA">)</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> err </span><span style="color:#E69875">==</span><span style="color:#D699B6"> nil</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">            _ </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Close</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">            return</span><span style="color:#7FBBB3"> logReadMsg</span><span style="color:#D3C6AA">{</span></span>
+<span class="line"><span style="color:#D3C6AA">                line:   strings.</span><span style="color:#A7C080">TrimRight</span><span style="color:#D3C6AA">(</span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">(chunk), </span><span style="color:#DBBC7F">"</span><span style="color:#A7C080">\r\n</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">),</span></span>
+<span class="line"><span style="color:#D3C6AA">                offset: offset </span><span style="color:#E69875">+</span><span style="color:#7FBBB3"> int64</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">len</span><span style="color:#D3C6AA">(chunk)),</span></span>
+<span class="line"><span style="color:#D3C6AA">            }</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#E69875"> !</span><span style="color:#D3C6AA">errors.</span><span style="color:#A7C080">Is</span><span style="color:#D3C6AA">(err, io.EOF) {</span></span>
+<span class="line"><span style="color:#D3C6AA">            _ </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Close</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#D3C6AA">            time.</span><span style="color:#A7C080">Sleep</span><span style="color:#D3C6AA">(</span><span style="color:#D699B6">100</span><span style="color:#E69875"> *</span><span style="color:#D3C6AA"> time.Millisecond)</span></span>
+<span class="line"><span style="color:#E67E80">            continue</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span>
+<span class="line"><span style="color:#E67E80">        if</span><span style="color:#A7C080"> len</span><span style="color:#D3C6AA">(chunk) </span><span style="color:#E69875">>=</span><span style="color:#D3C6AA"> scanBufMax {</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">            // Over-long line: pass it on in pieces rather than wait forever.</span></span>
+<span class="line"><span style="color:#D3C6AA">            _ </span><span style="color:#E69875">=</span><span style="color:#D3C6AA"> f.</span><span style="color:#A7C080">Close</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">            return</span><span style="color:#7FBBB3"> logReadMsg</span><span style="color:#D3C6AA">{line: </span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">(chunk), offset: offset </span><span style="color:#E69875">+</span><span style="color:#7FBBB3"> int64</span><span style="color:#D3C6AA">(</span><span style="color:#A7C080">len</span><span style="color:#D3C6AA">(chunk))}</span></span>
+<span class="line"><span style="color:#D3C6AA">        }</span></span></code></pre>
+<p><code>scanBufMax</code> is 1 MiB. An unfinished line that long is passed on as it stands. A shorter one waits.</p>
+<h2 id="a-burst-and-a-line-that-is-not-finished">A burst, and a line that is not finished</h2>
+<p><code>TestReadFromOffsetReturnsEveryLineOfABurst</code> writes <code>old\none\ntwo\nthree\npart</code> and starts at <code>len(&quot;old\n&quot;)</code>. Three reads return the finished lines. <code>part</code> has no newline, and the next read returns nil:</p>
+<pre tabindex="0"><code class="language-go"><span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> want </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> []</span><span style="color:#7FBBB3">string</span><span style="color:#D3C6AA">{</span><span style="color:#DBBC7F">"one"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"two"</span><span style="color:#D3C6AA">, </span><span style="color:#DBBC7F">"three"</span><span style="color:#D3C6AA">}; </span><span style="color:#E69875">!</span><span style="color:#A7C080">equal</span><span style="color:#D3C6AA">(got, want) {</span></span>
+<span class="line"><span style="color:#D3C6AA">        t.</span><span style="color:#A7C080">Fatalf</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"lines = </span><span style="color:#A7C080">%q</span><span style="color:#DBBC7F">, want </span><span style="color:#A7C080">%q</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">, got, want)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#859289;font-style:italic">    // "part" has no newline yet: it is not a line until one is written.</span></span>
+<span class="line"><span style="color:#D3C6AA">    ctx, cancel </span><span style="color:#E69875">:=</span><span style="color:#D3C6AA"> context.</span><span style="color:#A7C080">WithTimeout</span><span style="color:#D3C6AA">(context.</span><span style="color:#A7C080">Background</span><span style="color:#D3C6AA">(), </span><span style="color:#D699B6">300</span><span style="color:#E69875">*</span><span style="color:#D3C6AA">time.Millisecond)</span></span>
+<span class="line"><span style="color:#E67E80">    defer</span><span style="color:#A7C080"> cancel</span><span style="color:#D3C6AA">()</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> msg </span><span style="color:#E69875">:=</span><span style="color:#A7C080"> readFromOffset</span><span style="color:#D3C6AA">(ctx, path, offset); msg </span><span style="color:#E69875">!=</span><span style="color:#D699B6"> nil</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#D3C6AA">        t.</span><span style="color:#A7C080">Fatalf</span><span style="color:#D3C6AA">(</span><span style="color:#DBBC7F">"unfinished line returned early: </span><span style="color:#A7C080">%#v</span><span style="color:#DBBC7F">"</span><span style="color:#D3C6AA">, msg)</span></span>
+<span class="line"><span style="color:#D3C6AA">    }</span></span></code></pre>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>A <code>bufio.Scanner</code> that has reached EOF is finished.</strong> Scanning stops unrecoverably there, and a later <code>Scan</code> stays false. A file that is still growing wants a <code>bufio.Reader</code>, which reads again the next time it is asked.</li>
+<li><strong>Advance the offset by the line's own bytes.</strong> After a buffered read, the file position is where the buffer stopped.</li>
+<li><strong>Wait for the newline.</strong> <code>ScanLines</code> returns the last non-empty line at EOF even when it has no newline. Hold those bytes until <code>\n</code> is written. The console passes a line on once it has reached <code>scanBufMax</code>.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>
