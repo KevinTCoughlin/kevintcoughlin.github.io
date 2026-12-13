@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Stage runtime assets into ./_site for Pages deploy, Lighthouse, and local preview.
-# Mirrors what GitHub Pages will actually serve in production.
+# Stage runtime assets into ./_site for Cloudflare Pages, Lighthouse, and local preview.
+# Mirrors what Cloudflare Pages serves in production. The build command is
+# `bash scripts/stage-site.sh _site` and the output directory is `_site`.
 set -euo pipefail
 
 OUT="${1:-_site}"
@@ -11,11 +12,11 @@ mkdir -p "$OUT/.well-known"
 # Runtime files only — exclude lockfiles, configs, tooling, docs.
 cp \
   index.html \
+  404.html \
   manifest.json \
   sitemap.xml \
   robots.txt \
   llms.txt \
-  CNAME \
   humans.txt \
   bauhaus.js \
   site-config.js \

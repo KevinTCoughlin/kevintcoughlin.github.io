@@ -6,7 +6,7 @@
 //                                # index.html and sitemap.xml
 //   bun scripts/blog.js --check  # fail if the committed output is stale (CI)
 //
-// The output is committed so Pages still serves plain files with no build step.
+// The output is committed so Cloudflare Pages still serves plain files with no build step.
 // Feed follows https://kevincox.ca/2022/05/06/rss-feed-best-practices/: Atom,
 // absolute URLs, permalink ids, full content, and dates that never move.
 // A post's `published` time is fixed once it ships; bump `updated` only for
@@ -53,7 +53,7 @@ const HOME_POSTS = 3;
 // GA4 collects only on the production hosts. The measurement id stays in every
 // page (blog:check requires it), but gtag.js is inserted at runtime so
 // localhost, 127.0.0.1, *.pages.dev, and Lighthouse never request it.
-// www is a proxied CNAME to the same GitHub Pages site as the apex.
+// www is the same Cloudflare Pages site as the apex.
 const GA_ID = 'G-05KMX1JGS4';
 const GA_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
 // Exact text between <script> and </script>, including the leading newline and
@@ -998,7 +998,7 @@ function sitemap(posts, tagGroups) {
       lastmod: new Date(Math.max(...tagged.map((p) => p.updated.getTime()))),
     })),
   ];
-  return splice(
+  const xml = splice(
     'sitemap.xml',
     'blog',
     urls
@@ -1010,6 +1010,11 @@ function sitemap(posts, tagGroups) {
       )
       .join('\n')
   );
+  // 404.html is a real page. It stays out of the sitemap.
+  if (/<loc>[^<]*\/404(?:\.html)?\/?</.test(xml)) {
+    throw new Error('sitemap.xml must not list 404.html');
+  }
+  return xml;
 }
 
 function filesUnder(dir) {

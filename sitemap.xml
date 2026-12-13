@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- 404.html is a real page and is not listed. -->
   <url>
     <loc>https://kevintcoughlin.com/</loc>
     <lastmod>2026-11-08</lastmod>
@@ -132,6 +133,14 @@
     <lastmod>2026-12-08</lastmod>
   </url>
   <url>
+    <loc>https://kevintcoughlin.com/blog/bufio-scanner-never-reads-past-eof/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
     <loc>https://kevintcoughlin.com/blog/shoutkit-locked-screen-resample/</loc>
     <lastmod>2026-12-09</lastmod>
   </url>
@@ -189,7 +198,7 @@
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/golang/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/homelab/</loc>
@@ -213,7 +222,7 @@
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/minecraft/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/performance/</loc>
@@ -229,7 +238,7 @@
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/shell/</loc>
-    <lastmod>2026-01-18</lastmod>
+    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://kevintcoughlin.com/blog/tags/swift/</loc>
