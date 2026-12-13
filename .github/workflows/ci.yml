@@ -35,5 +35,8 @@ jobs:
       - name: Run format check
         run: bun run format
 
-      - name: Check blog output is up to date
+      - name: Build the blog
         run: bun run blog:check
+
+      - name: Stage the site
+        run: bash scripts/stage-site.sh _site

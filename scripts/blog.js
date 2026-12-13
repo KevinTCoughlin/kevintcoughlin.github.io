@@ -1,16 +1,19 @@
 // Render blog/posts/*.md into static pages, tag pages, and an Atom feed.
 //
-//   bun scripts/blog.js          # write blog/index.html, blog/<slug>/index.html,
-//                                # blog/tags/index.html, blog/tags/<tag>/index.html,
-//                                # blog/feed.atom, and the generated regions of
-//                                # index.html and sitemap.xml
-//   bun scripts/blog.js --check  # fail if the committed output is stale (CI)
+//   bun scripts/blog.js --check       # build in memory and lint the pages (CI)
+//   bun scripts/blog.js --out <dir>   # write pages into <dir> (the Pages build)
 //
-// The output is committed so Cloudflare Pages still serves plain files with no build step.
+// Generated files are not committed. `scripts/stage-site.sh` runs `--out` into
+// the Cloudflare Pages output directory. The marked regions of index.html and
+// sitemap.xml stay empty in git; this script fills them in that output.
 // Feed follows https://kevincox.ca/2022/05/06/rss-feed-best-practices/: Atom,
 // absolute URLs, permalink ids, full content, and dates that never move.
 // A post's `published` time is fixed once it ships; bump `updated` only for
 // significant edits.
+//
+// Every post is rendered, including one whose `published` time is still in the
+// future. Nothing compares that time to now, and nothing republishes later.
+// A post goes live on the deploy of the commit that adds its Markdown.
 //
 // Every post needs a `tags` list in front matter: lowercase hyphenated labels,
 // shown alphabetically. Each tag links to blog/tags/<tag>/.
@@ -37,7 +40,7 @@ import {
   rmSync,
   rmdirSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import * as prettier from 'prettier';
 import { createHighlighter } from 'shiki';
 
@@ -1149,46 +1152,93 @@ for (const [path, text] of outputs) {
   assertPage(path, text);
 }
 
-// Generated files with no source: pages for removed tags, and the page of a
-// post that was deleted or renamed. Only blog/<slug>/index.html is ours in a
-// post directory; anything else there is left alone.
-function postDirsWithoutPost() {
-  const out = [];
-  for (const entry of readdirSync('blog', { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === 'posts' || entry.name === 'tags') continue;
-    const path = `blog/${entry.name}/index.html`;
-    if (existsSync(path) && !outputs.has(path)) out.push(path);
+// The committed copies of these regions stay empty. The build fills them.
+function assertMarkersEmpty(path, name) {
+  const text = readFileSync(path, 'utf8');
+  const match = text.match(
+    new RegExp(`<!-- ${name}:start[^>]*-->\\n([\\s\\S]*?)\\n[ \\t]*<!-- ${name}:end -->`)
+  );
+  if (!match) throw new Error(`${path}: missing <!-- ${name}:start/end --> markers`);
+  if (match[1].trim() !== '') {
+    throw new Error(
+      `${path}: the <!-- ${name} --> region must stay empty in git. The build fills it.`
+    );
   }
-  return out;
 }
 
-const unexpected = [
-  ...filesUnder('blog/tags').filter((path) => !outputs.has(path)),
-  ...postDirsWithoutPost(),
-];
-
-if (process.argv.includes('--check')) {
-  const stale = [...outputs].filter(
-    ([path, text]) => !existsSync(path) || readFileSync(path, 'utf8') !== text
+// Pages for a removed tag, and the page of a deleted or renamed post.
+// Only blog/<slug>/index.html is ours in a post directory.
+function staleGenerated(root) {
+  const blogRoot = join(root, 'blog');
+  if (!existsSync(blogRoot)) return [];
+  const stale = filesUnder(join(blogRoot, 'tags')).filter(
+    (path) => !outputs.has(relative(root, path))
   );
-  const paths = [...stale.map(([p]) => p), ...unexpected];
-  if (paths.length) {
-    console.error(`Stale blog output (run \`bun run blog\`): ${paths.join(', ')}`);
-    process.exit(1);
+  for (const entry of readdirSync(blogRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'posts' || entry.name === 'tags') continue;
+    const path = join(blogRoot, entry.name, 'index.html');
+    if (existsSync(path) && !outputs.has(relative(root, path))) stale.push(path);
   }
-  console.log(`Blog output up to date (${posts.length} posts, ${tagGroups.length} tags)`);
-} else {
-  for (const path of unexpected) {
+  return stale;
+}
+
+function writeOutputs(root) {
+  for (const path of staleGenerated(root)) {
     rmSync(path);
-    if (!path.startsWith('blog/tags/')) {
-      const dir = path.slice(0, path.lastIndexOf('/'));
-      if (readdirSync(dir).length === 0) rmdirSync(dir);
+    const rel = relative(root, path);
+    if (!rel.startsWith('blog/tags/')) {
+      const dir = dirname(path);
+      if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
     }
   }
-  removeEmptyDirs('blog/tags');
-  for (const [path, text] of outputs) {
-    mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
+  removeEmptyDirs(join(root, 'blog/tags'));
+  for (const [rel, text] of outputs) {
+    const path = join(root, rel);
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
   }
-  console.log(`Wrote ${outputs.size} files for ${posts.length} posts and ${tagGroups.length} tags`);
+}
+
+function outDirArg() {
+  const i = process.argv.indexOf('--out');
+  if (i === -1) return null;
+  const dir = process.argv[i + 1];
+  if (!dir || dir.startsWith('--')) {
+    console.error('--out needs a directory');
+    process.exit(1);
+  }
+  return dir;
+}
+
+const outDir = outDirArg();
+if (process.argv.includes('--check') && outDir) {
+  console.error('Pass either --check or --out, not both');
+  process.exit(1);
+}
+
+assertMarkersEmpty('index.html', 'blog:latest');
+assertMarkersEmpty('sitemap.xml', 'blog');
+
+if (outDir) {
+  writeOutputs(outDir);
+  console.log(
+    `Wrote ${outputs.size} files for ${posts.length} posts and ${tagGroups.length} tags into ${outDir}`
+  );
+} else {
+  // Build into a throwaway directory and lint it. Nothing is written into git.
+  const scratch = '.blog-build';
+  rmSync(scratch, { recursive: true, force: true });
+  writeOutputs(scratch);
+  let lintCode = 0;
+  try {
+    const lint = Bun.spawnSync([process.execPath, 'x', 'eslint', '--no-ignore', scratch], {
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
+    lintCode = lint.exitCode ?? 1;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  if (lintCode !== 0) process.exit(lintCode);
+  console.log(`Blog build ok (${posts.length} posts, ${tagGroups.length} tags)`);
 }
