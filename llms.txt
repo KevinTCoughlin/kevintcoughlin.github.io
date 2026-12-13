@@ -16,12 +16,21 @@
 - ShoutKit: one free, open-source, private internet radio app for iPhone and Android, with no ads and no tracking. F-Droid builds and signs its own separate .foss install. No listing has been submitted yet. [iPhone](https://cascadiacollections.github.io/shoutkit/), [Android](https://cascadiacollections.github.io/shoutkit-android/).
 - [godot-device-power](https://github.com/KevinTCoughlin/godot-device-power): Godot 4 addon that picks a frame cap and refresh rate from power source, battery saver, thermal state and Android game mode.
 - [godot-xdg-portals](https://kevintcoughlin.com/godot-xdg-portals/): desktop portals for Godot games on Linux and in Flatpak (C++ GDExtension + GDScript).
+- [godot-perfetto](https://github.com/KevinTCoughlin/godot-perfetto): Godot 4 addon that writes slices, instants and counters from GDScript into a Perfetto trace on a stock export template.
 - [lazydeck](https://lazydeck.dev/): lazydocker-style terminal UI for managing Steam Deck and Steam Machine devkits (Go).
+- [lazyadb](https://github.com/KevinTCoughlin/lazyadb): lazydocker-style terminal UI for a fleet of Android devices, with their logcat in one view (Go).
 - [cs-server](https://github.com/KevinTCoughlin/cs-server): a public Counter-Strike 1.6 and Day of Defeat server on ReHLDS, running in Podman.
+- [i386-arm64-kit](https://github.com/KevinTCoughlin/i386-arm64-kit): runs 32-bit x86 game servers in containers on Apple silicon. Rosetta only translates 64-bit.
 - [podr](https://podrapp.com/): a podcast player for the web. Star a show and keep it ready to open offline.
+- [radio-slate](https://kevintcoughlin.com/radio-slate/): a local internet radio player for Linux, with a tray menu and MPRIS so media keys work.
+- [shoutkit.koplugin](https://github.com/KevinTCoughlin/shoutkit.koplugin): internet radio for KOReader. Browse Radio-Browser and play a station while you read.
+- [podcast.koplugin](https://github.com/KevinTCoughlin/podcast.koplugin): podcasts for KOReader. Subscribe, download episodes and resume where you stopped.
 - [bauhaus](https://github.com/cascadiacollections/bauhaus): daily style-transferred art from CC0 museum collections on Cloudflare Workers.
 - [Bauhaus for Android](https://cascadiacollections.github.io/bauhaus-android/): sets the daily Bauhaus landscape as an Android wallpaper. Free and open source.
+- [Bauhaus for Apple TV](https://github.com/KevinTCoughlin/bauhaus-tv): shows the daily Bauhaus landscape full-screen on Apple TV, iPhone and Mac. Free and open source.
 - [mc-dad-server](https://kevintcoughlin.com/mc-dad-server/): a Minecraft server in about two minutes (Go).
+- [minecraft-server](https://github.com/KevinTCoughlin/minecraft-server): a PaperMC server for Java and Bedrock, with Kotlin plugins, running in a container.
+- [magic-square](https://github.com/KevinTCoughlin/magic-square): a 3x3 puzzle. Fill the grid so every row, column and diagonal sums to the same number.
 - [Cascadia Collections](https://www.cascadiacollections.com/): the independent studio Kevin founded, which publishes these.
 
 ## Verifying identity
