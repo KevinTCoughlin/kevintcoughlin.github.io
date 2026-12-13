@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccountsService refuses an icon over 1 MiB, whatever its dimensions. gravatar-avatar-sync now refetches a smaller image, down to 256 px, before SetIconFile." />
+    <meta name="author" content="Kevin T. Coughlin" />
+    <meta name="theme-color" content="#14211d" />
+    <link rel="canonical" href="https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="application/atom+xml" title="Kevin Coughlin's Blog" href="https://kevintcoughlin.com/blog/feed.atom" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com 'sha256-rYDh9dcI0+BnloBUlQTRqNfwLawqH2tP9PFcbLld4uw='; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="AccountsService's avatar limit is 1 MiB — Kevin Coughlin" />
+    <meta property="og:description" content="AccountsService refuses an icon over 1 MiB, whatever its dimensions. gravatar-avatar-sync now refetches a smaller image, down to 256 px, before SetIconFile." />
+    <meta property="og:url" content="https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/" />
+    <meta property="og:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="Kevin Coughlin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-12-08T17:00:00Z" />
+    <meta property="article:modified_time" content="2026-12-08T17:00:00Z" />
+    <meta property="article:author" content="https://kevintcoughlin.com/" />
+    <meta property="article:tag" content="shell" />
+    <meta property="article:tag" content="tips" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@kevintcoughlin" />
+    <meta name="twitter:title" content="AccountsService's avatar limit is 1 MiB — Kevin Coughlin" />
+    <meta name="twitter:description" content="AccountsService refuses an icon over 1 MiB, whatever its dimensions. gravatar-avatar-sync now refetches a smaller image, down to 256 px, before SetIconFile." />
+    <meta name="twitter:image" content="https://kevintcoughlin.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Kevin Coughlin — Making useful things for curious people." />
+    <title>AccountsService's avatar limit is 1 MiB — Kevin Coughlin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf0e9;
+        --muted: #a8b4aa;
+        --line: rgba(237, 240, 233, 0.18);
+        --accent: #d7ef72;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #14211d;
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+      .shell {
+        width: min(720px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wordmark {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      .wordmark span,
+      a {
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        margin: 48px 0 8px;
+      }
+      time,
+      .meta {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+      }
+      pre code {
+        color: #d3c6aa;
+        line-height: 1.55;
+        tab-size: 4;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      ul.posts {
+        padding: 0;
+        list-style: none;
+      }
+      ul.posts li {
+        margin: 32px 0;
+      }
+      ul.posts h2 {
+        margin: 4px 0;
+      }
+      ul.tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tags a {
+        padding: 2px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        text-decoration: none;
+      }
+      ul.tags a:hover,
+      ul.tags a:focus-visible,
+      ul.tags a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--line);
+      }
+      ul.tag-index {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.tag-index a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+      }
+      ul.tag-index a span:first-child {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+      ul.tag-index .count {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      ul.tag-index a:hover,
+      ul.tag-index a:focus-visible,
+      ul.tag-index a:hover .count,
+      ul.tag-index a:focus-visible .count {
+        color: var(--ink);
+      }
+      footer {
+        margin: 64px auto 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+    <!-- Google tag (gtag.js). Production hosts only. -->
+    <script>
+      (function () {
+        const production =
+          location.hostname === 'kevintcoughlin.com' ||
+          location.hostname === 'www.kevintcoughlin.com';
+        if (!production) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-05KMX1JGS4');
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-05KMX1JGS4';
+        document.head.appendChild(s);
+      })();
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "0d360b4cb7b148b5a55c50a0bdfabcb1"}'
+    ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "AccountsService's avatar limit is 1 MiB",
+        "description": "AccountsService refuses an icon over 1 MiB, whatever its dimensions. gravatar-avatar-sync now refetches a smaller image, down to 256 px, before SetIconFile.",
+        "image": "https://kevintcoughlin.com/og-image.png",
+        "datePublished": "2026-12-08T17:00:00Z",
+        "dateModified": "2026-12-08T17:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Kevin Coughlin",
+          "url": "https://kevintcoughlin.com/"
+        },
+        "url": "https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/"
+        },
+        "isPartOf": {
+          "@id": "https://kevintcoughlin.com/blog/#blog"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="wordmark" href="/" aria-label="Kevin Coughlin home">Kevin Coughlin<span>.</span></a>
+      <a href="/blog/">Blog</a>
+    </header>
+    <main class="shell">
+      <article>
+        <h1>AccountsService's avatar limit is 1 MiB</h1>
+        <time datetime="2026-12-08T17:00:00Z">December 8, 2026</time>
+        <ul class="tags" aria-label="Tags">
+          <li><a href="/blog/tags/shell/">shell</a></li>
+          <li><a href="/blog/tags/tips/">tips</a></li>
+        </ul>
+<p><a href="https://github.com/KevinTCoughlin/gravatar-avatar-sync">gravatar-avatar-sync</a> writes a Gravatar image to <code>~/.face</code> and <code>~/.face.icon</code>, then calls <code>org.freedesktop.Accounts.User.SetIconFile</code> with the copy it keeps under <code>~/.local/share/avatars</code>. The size it asks for is 512-2048 px. AccountsService refuses an icon file over 1 MiB, whatever the dimensions, so that call failed after the files were already written. The fix is <a href="https://github.com/KevinTCoughlin/gravatar-avatar-sync/pull/20">gravatar-avatar-sync#20</a> (<a href="https://github.com/KevinTCoughlin/gravatar-avatar-sync/commit/60abcc858b097ae8f6ecae9900999e67d245943d"><code>60abcc8</code></a>).</p>
+<h2 id="the-limit-is-the-file-size">The limit is the file size</h2>
+<p><code>detect_avatar_size</code> reads the display and clamps the result:</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (</span><span style="color:#A7C080">v</span><span style="color:#E69875"> &#x3C;</span><span style="color:#D699B6"> 512</span><span style="color:#D3C6AA">) </span><span style="color:#A7C080">v</span><span style="color:#DBBC7F"> =</span><span style="color:#D699B6"> 512</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (</span><span style="color:#A7C080">v</span><span style="color:#E69875"> ></span><span style="color:#D699B6"> 2048</span><span style="color:#D3C6AA">) </span><span style="color:#A7C080">v</span><span style="color:#DBBC7F"> =</span><span style="color:#D699B6"> 2048</span></span></code></pre>
+<p>An explicit <code>GRAVATAR_SIZE</code> is an integer from 1 to 2048. That is also the range in <a href="https://docs.gravatar.com/api/avatars/images/">Gravatar's image docs</a>: <code>s=</code> or <code>size=</code> is dynamically delivered, from 1 px to 2048 px. The script sends <code>s=</code>. A larger value is a sharper image. It can also be a bigger file. AccountsService does not look at the pixels.</p>
+<p><a href="https://gitlab.freedesktop.org/accountsservice/accountsservice/-/blob/4e254d9624cc48224c9920b9509df0b144f7be0c/src/user.c#L59"><code>src/user.c</code></a> at <code>4e254d96</code> defines the cap:</p>
+<pre tabindex="0"><code class="language-c"><span class="line"><span style="color:#E67E80">#define</span><span style="color:#D699B6"> ICON_FILE_MAX_SIZE</span><span style="color:#D699B6"> 1048576</span></span></code></pre>
+<p>1048576 bytes is 1 MiB. The script passes the cache file (<code>~/.local/share/avatars</code> by default). When that path is not already under the icon directory, <code>SetIconFile</code> copies it, and the helper exits when <code>st.st_size</code> is over the cap:</p>
+<pre tabindex="0"><code class="language-c"><span class="line"><span style="color:#E67E80">        if</span><span style="color:#D3C6AA"> (st.st_size </span><span style="color:#E69875">></span><span style="color:#D3C6AA"> ICON_FILE_MAX_SIZE)</span></span>
+<span class="line"><span style="color:#A7C080">                _exit</span><span style="color:#D3C6AA"> (COPY_ICON_EXIT_TOO_LARGE);</span></span></code></pre>
+<p>The parent reports that as <code>file '%s' is too large to be used as an icon</code>. A file that is already under the icon directory is rejected in place, on its size in bytes, with the same message. The comment on that check is &quot;1MB ought to be enough for everybody&quot;. Width and height are not read.</p>
+<p>The script then validated the MIME type, wrote <code>~/.face</code>, <code>~/.face.icon</code> and the cache file, and only then called <code>SetIconFile</code>. <code>update_accounts_service</code> returns 1 when the call fails. The script is <code>set -euo pipefail</code>, and <a href="https://github.com/KevinTCoughlin/gravatar-avatar-sync/blob/60abcc858b097ae8f6ecae9900999e67d245943d/systemd/gravatar-avatar-sync.service"><code>gravatar-avatar-sync.service</code></a> is <code>Type=oneshot</code>, so the service exits non-zero. <a href="https://github.com/KevinTCoughlin/gravatar-avatar-sync/blob/60abcc858b097ae8f6ecae9900999e67d245943d/systemd/gravatar-avatar-sync.timer"><code>gravatar-avatar-sync.timer</code></a> sets <code>OnUnitActiveSec=12h</code>, so the next start is 12 hours after the service last became active. The local files had already been updated.</p>
+<h2 id="halve-the-request-until-it-fits">Halve the request until it fits</h2>
+<p><code>fetch_avatar_fitting</code> resolves the URL and downloads it. Over 1 MiB, it halves the requested size and tries again. Gravatar delivers the requested <code>s=</code> as the image, so the next response is a new file at the smaller size. The floor is 256 px. Still too large there, it prints an error and returns. That is before <code>write_local_files</code> and <code>update_accounts_service</code>. The temp download is removed on the way out.</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#859289;font-style:italic"># AccountsService refuses an icon file larger than 1 MiB, whatever its</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># dimensions (ICON_FILE_MAX_SIZE in accountsservice's src/user.c). A large</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># PNG at 1024-2048 px easily exceeds that, and SetIconFile would then fail on</span></span>
+<span class="line"><span style="color:#859289;font-style:italic"># every run. Gravatar resizes server-side, so a smaller size is a new request.</span></span>
+<span class="line"><span style="color:#D3C6AA">ICON_MAX_BYTES</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">1048576</span></span>
+<span class="line"><span style="color:#D3C6AA">ICON_MIN_RETRY_SIZE</span><span style="color:#E69875">=</span><span style="color:#DBBC7F">256</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#DBBC7F">fetch_avatar_fitting</span><span style="color:#D3C6AA">()</span><span style="color:#D3C6AA"> {</span></span>
+<span class="line"><span style="color:#E69875">  local</span><span style="color:#D3C6AA"> resolve_fn</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$1</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> username</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$2</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> email</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$3</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> size</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$4</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA"> default_style</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$5</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#E69875">  local</span><span style="color:#D3C6AA"> out_file</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$6</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#E69875">  local</span><span style="color:#D3C6AA"> bytes</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E67E80">  while</span><span style="color:#DBBC7F"> true</span><span style="color:#D3C6AA">;</span><span style="color:#E67E80"> do</span></span>
+<span class="line"><span style="color:#D3C6AA">    PROVIDER_URL</span><span style="color:#E69875">=</span><span style="color:#A7C080">""</span></span>
+<span class="line"><span style="color:#A7C080">    "</span><span style="color:#D699B6">$resolve_fn</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$username</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$email</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$size</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$default_style</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E67E80"> return</span><span style="color:#D699B6"> 1</span></span>
+<span class="line"><span style="color:#A7C080">    fetch_avatar </span><span style="color:#A7C080">"</span><span style="color:#D699B6">$PROVIDER_URL</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$out_file</span><span style="color:#A7C080">"</span><span style="color:#E69875"> ||</span><span style="color:#E67E80"> return</span><span style="color:#D699B6"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D3C6AA">    bytes</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">$(</span><span style="color:#A7C080">file_size_bytes "</span><span style="color:#D699B6">$out_file</span><span style="color:#A7C080">"</span><span style="color:#D3C6AA">)</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (( </span><span style="color:#D699B6">bytes</span><span style="color:#E69875"> &#x3C;=</span><span style="color:#D699B6"> ICON_MAX_BYTES</span><span style="color:#D3C6AA"> )); </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#859289;font-style:italic">      # shellcheck disable=SC2034 # read by the caller</span></span>
+<span class="line"><span style="color:#D3C6AA">      FETCHED_SIZE</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$size</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#E67E80">      return</span><span style="color:#D699B6"> 0</span></span>
+<span class="line"><span style="color:#E67E80">    fi</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (( </span><span style="color:#D699B6">size</span><span style="color:#E69875"> &#x3C;=</span><span style="color:#D699B6"> ICON_MIN_RETRY_SIZE</span><span style="color:#D3C6AA"> )); </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#DBBC7F">      echo</span><span style="color:#A7C080"> "Avatar is still </span><span style="color:#D699B6">${bytes}</span><span style="color:#A7C080"> bytes at size </span><span style="color:#D699B6">${size}</span><span style="color:#A7C080">; AccountsService refuses icons over </span><span style="color:#D699B6">${ICON_MAX_BYTES}</span><span style="color:#A7C080"> bytes."</span><span style="color:#E69875"> >&#x26;2</span></span>
+<span class="line"><span style="color:#E67E80">      return</span><span style="color:#D699B6"> 1</span></span>
+<span class="line"><span style="color:#E67E80">    fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D3C6AA">    size</span><span style="color:#E69875">=</span><span style="color:#D3C6AA">$((</span><span style="color:#A7C080"> size </span><span style="color:#DBBC7F">/</span><span style="color:#D699B6"> 2</span><span style="color:#D3C6AA"> ))</span></span>
+<span class="line"><span style="color:#E67E80">    if</span><span style="color:#D3C6AA"> (( </span><span style="color:#D699B6">size</span><span style="color:#E69875"> &#x3C;</span><span style="color:#D699B6"> ICON_MIN_RETRY_SIZE</span><span style="color:#D3C6AA"> )); </span><span style="color:#E67E80">then</span></span>
+<span class="line"><span style="color:#D3C6AA">      size</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$ICON_MIN_RETRY_SIZE</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#E67E80">    fi</span></span>
+<span class="line"><span style="color:#DBBC7F">    echo</span><span style="color:#A7C080"> "Avatar is </span><span style="color:#D699B6">${bytes}</span><span style="color:#A7C080"> bytes, over AccountsService's </span><span style="color:#D699B6">${ICON_MAX_BYTES}</span><span style="color:#A7C080">-byte limit; retrying at size </span><span style="color:#D699B6">${size}</span><span style="color:#A7C080">."</span><span style="color:#E69875"> >&#x26;2</span></span>
+<span class="line"><span style="color:#E67E80">  done</span></span>
+<span class="line"><span style="color:#D3C6AA">}</span></span></code></pre>
+<p>The orchestrator keeps the size that fit. The summary line uses it:</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">fetch_avatar_fitting</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">${PROVIDER}</span><span style="color:#A7C080">_resolve_url"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$USERNAME</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$EMAIL</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$SIZE</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$DEFAULT_STYLE</span><span style="color:#A7C080">"</span><span style="color:#A7C080"> "</span><span style="color:#D699B6">$TMP_FILE</span><span style="color:#A7C080">"</span></span>
+<span class="line"><span style="color:#D3C6AA">SIZE</span><span style="color:#E69875">=</span><span style="color:#A7C080">"</span><span style="color:#D699B6">$FETCHED_SIZE</span><span style="color:#A7C080">"</span></span></code></pre>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#DBBC7F">  echo</span><span style="color:#A7C080"> "Updated avatar from Gravatar for </span><span style="color:#D699B6">$SOURCE_LABEL</span><span style="color:#A7C080"> (size=</span><span style="color:#D699B6">${SIZE}</span><span style="color:#A7C080">)"</span></span></code></pre>
+<p>An unchanged file prints <code>Avatar unchanged for … (size=${SIZE})</code> with the same value. <code>gravatar_resolve_url</code> puts that size in the query. A username profile gets <code>?s=</code> or <code>&amp;s=</code>. An email hash is <code>https://www.gravatar.com/avatar/${hash}?s=${size}&amp;d=${default_style}</code>.</p>
+<h2 id="what-the-tests-request">What the tests request</h2>
+<p>The mock curl writes 1048577 bytes, one past the cap, when <code>s=</code> is above <code>MOCK_IMAGE_OVERSIZE_ABOVE</code>:</p>
+<pre tabindex="0"><code class="language-bash"><span class="line"><span style="color:#A7C080">    head</span><span style="color:#DBBC7F"> -c</span><span style="color:#D699B6"> 1048577</span><span style="color:#DBBC7F"> /dev/zero</span><span style="color:#E69875"> ></span><span style="color:#A7C080">"</span><span style="color:#D699B6">$output_file</span><span style="color:#A7C080">"</span></span></code></pre>
+<p><code>test_oversized_avatar_is_fetched_smaller</code> sets <code>GRAVATAR_SIZE=2048</code> and the cutoff to 512. The image log contains <code>s=2048</code>, <code>s=1024</code> and <code>s=512</code>. The saved file is at most 1048576 bytes, <code>SetIconFile</code> is called, and stdout contains <code>(size=512)</code>.</p>
+<p><code>test_failure_avatar_too_large_at_every_size</code> sets <code>GRAVATAR_SIZE=1024</code> and the cutoff to 0, so 256 px is still over. The run fails. Stderr contains <code>AccountsService refuses icons over 1048576 bytes</code>. The gdbus log is not written.</p>
+<h2 id="what-i-would-repeat">What I would repeat</h2>
+<ul>
+<li><strong>The cap is bytes.</strong> <code>ICON_FILE_MAX_SIZE</code> is 1048576. A size inside Gravatar's 2048 px limit can still be a file <code>SetIconFile</code> rejects.</li>
+<li><strong>Let the server resize, and step down.</strong> Halve <code>s=</code> and request again, down to 256 px. Stop before writing if it never fits.</li>
+<li><strong>Fail before the files and the bus.</strong> The error returns from <code>fetch_avatar_fitting</code>, which is before <code>write_local_files</code> and <code>update_accounts_service</code>.</li>
+<li><strong>Report the size you kept.</strong> <code>SIZE</code> becomes <code>FETCHED_SIZE</code>, so the summary line is the request that fit.</li>
+</ul>
+
+      </article>
+    </main>
+    <footer class="shell">
+      <a href="/blog/tags/">Tags</a>
+      ·
+      <a href="https://kevintcoughlin.com/blog/feed.atom">Subscribe via Atom feed</a>
+    </footer>
+  </body>
+</html>

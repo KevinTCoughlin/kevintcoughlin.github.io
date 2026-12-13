@@ -242,6 +242,13 @@
         "blogPost": [
           {
             "@type": "BlogPosting",
+            "headline": "AccountsService's avatar limit is 1 MiB",
+            "url": "https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/",
+            "datePublished": "2026-12-08T17:00:00Z",
+            "dateModified": "2026-12-08T17:00:00Z"
+          },
+          {
+            "@type": "BlogPosting",
             "headline": "5x Faster Shell Startup: A macOS Developer Environment Audit",
             "url": "https://kevintcoughlin.com/blog/5x-faster-shell-startup/",
             "datePublished": "2026-01-18T19:22:33Z",
@@ -257,17 +264,23 @@
         ],
         "mainEntity": {
           "@type": "ItemList",
-          "numberOfItems": 2,
+          "numberOfItems": 3,
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
+              "name": "AccountsService's avatar limit is 1 MiB",
+              "url": "https://kevintcoughlin.com/blog/accountsservice-avatar-one-mib/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
               "name": "5x Faster Shell Startup: A macOS Developer Environment Audit",
               "url": "https://kevintcoughlin.com/blog/5x-faster-shell-startup/"
             },
             {
               "@type": "ListItem",
-              "position": 2,
+              "position": 3,
               "name": "Network-Aware Minecraft Server on macOS",
               "url": "https://kevintcoughlin.com/blog/network-aware-minecraft-server-macos/"
             }
@@ -283,8 +296,17 @@
     </header>
     <main class="shell">
       <h1>shell</h1>
-      <p class="meta">2 posts · <a href="/blog/tags/">All tags</a></p>
+      <p class="meta">3 posts · <a href="/blog/tags/">All tags</a></p>
       <ul class="posts">
+        <li>
+          <time datetime="2026-12-08T17:00:00Z">December 8, 2026</time>
+          <h2><a href="/blog/accountsservice-avatar-one-mib/">AccountsService's avatar limit is 1 MiB</a></h2>
+          <p>gravatar-avatar-sync writes a Gravatar image to ~/.face and ~/.face.icon, then calls org.freedesktop.Accounts.User.SetIconFile with the copy it keeps under ~/.local/share/avatars. The size it asks for is 512-2048 px. AccountsService refuses an icon file over 1 MiB, whatever the dimensions, so that call failed after the files were already written. The fix is gravatar-avatar-sync#20 (60abcc8).</p>
+          <ul class="tags" aria-label="Tags">
+            <li><a href="/blog/tags/shell/" aria-current="page">shell</a></li>
+            <li><a href="/blog/tags/tips/">tips</a></li>
+          </ul>
+        </li>
         <li>
           <time datetime="2026-01-18T19:22:33Z">January 18, 2026</time>
           <h2><a href="/blog/5x-faster-shell-startup/">5x Faster Shell Startup: A macOS Developer Environment Audit</a></h2>
