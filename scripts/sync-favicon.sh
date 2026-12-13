@@ -2,6 +2,7 @@
 # Fetch the current Gravatar and regenerate all icon assets.
 # Requires: curl, imagemagick (convert), python3
 # Env: GRAVATAR_EMAIL — email address registered with Gravatar (set as a GitHub secret)
+# Run locally, or let .github/workflows/favicon.yml open a PR when the icons change.
 set -euo pipefail
 
 if [[ -z "${GRAVATAR_EMAIL:-}" ]]; then

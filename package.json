@@ -5,7 +5,7 @@
   "scripts": {
     "start": "http-server -o",
     "stage": "bash scripts/stage-site.sh _site",
-    "blog": "bun scripts/blog.js",
+    "blog": "bun scripts/blog.js --check",
     "blog:check": "bun scripts/blog.js --check",
     "preview": "bun run stage && http-server _site -o -p 8080",
     "preview:docker": "docker compose up --build",

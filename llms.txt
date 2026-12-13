@@ -8,7 +8,7 @@
 - [Homepage](https://kevintcoughlin.com/): short bio, things I make, writing and links.
 - [Blog](https://kevintcoughlin.com/blog/): notes from side projects ([Atom feed](https://kevintcoughlin.com/blog/feed.atom)).
 - [GitHub profile](https://github.com/KevinTCoughlin): open-source contributions, public repos.
-- [Source code](https://github.com/KevinTCoughlin/kevintcoughlin.github.io): the site itself — static HTML, framework-free, deployed via GitHub Pages.
+- [Source code](https://github.com/KevinTCoughlin/kevintcoughlin.github.io): the site itself — static HTML, framework-free, deployed via Cloudflare Pages.
 
 ## Things I make
 
