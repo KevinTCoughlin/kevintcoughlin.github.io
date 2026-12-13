@@ -24,7 +24,7 @@ attack surface is limited to:
 - Supply-chain compromise of JavaScript development dependencies
 
 Bugs in those areas are in-scope. Issues in third-party services we link to
-(GitHub Pages, Cloudflare, the Bauhaus Worker) should be reported upstream.
+(Cloudflare Pages, the Bauhaus Worker) should be reported upstream.
 
 ## Supported versions
 
