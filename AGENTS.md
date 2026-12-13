@@ -7,9 +7,9 @@ This file is the canonical entry point for AI coding agents working in this repo
 ## Project at a glance
 
 - **Type:** static personal website (no framework, no build step)
-- **Production:** GitHub Pages — auto-deployed on push to `master`
-- **Domain:** <https://kevintcoughlin.com> (via `CNAME`)
-- **Stack:** vanilla HTML / CSS / ES modules, served by GitHub Pages
+- **Production:** Cloudflare Pages — auto-deployed on push to `master`
+- **Domain:** <https://kevintcoughlin.com>
+- **Stack:** vanilla HTML / CSS / ES modules, served by Cloudflare Pages
 - **Toolchain:** Node 26 LTS, Bun 1.4.5, ESLint v10 (flat config), Prettier 3
 - **Analytics:** Cloudflare Web Analytics (Google Analytics + AdSense were removed in #47)
 - **Background images:** Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`
@@ -19,6 +19,7 @@ This file is the canonical entry point for AI coding agents working in this repo
 | Path                                      | Purpose                                                                                                                                                                                                                                        |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                              | Single-page entry; inline `<style>` + module imports                                                                                                                                                                                           |
+| `404.html`                                | Not-found page. Cloudflare Pages serves it with HTTP 404. Root-absolute asset paths. Omitted from `sitemap.xml`.                                                                                                                               |
 | `bauhaus.js`                              | Hero image rotation + caching logic                                                                                                                                                                                                            |
 | `sw.js`                                   | Service worker (image cache)                                                                                                                                                                                                                   |
 | `telemetry.js`                            | Self-hosted error/perf beacons                                                                                                                                                                                                                 |
@@ -30,7 +31,8 @@ This file is the canonical entry point for AI coding agents working in this repo
 | `blog/posts/*.md`                         | Blog sources. `bun run blog` pre-renders post pages, `blog/tags/`, `blog/feed.atom`, and the marked regions of `index.html` (Writing) and `sitemap.xml`. Never hand-edit generated output; CI checks freshness. See [Blog posts](#blog-posts). |
 | `scripts/og-image.sh`                     | Regenerates `og-image.png` from `scripts/og-image.html` (Chromium + oxipng; not shipped)                                                                                                                                                       |
 | `Dockerfile` + `docker-compose.yml`       | Production-parity local preview via nginx                                                                                                                                                                                                      |
-| `.github/workflows/deploy.yml`            | Validate → stage → Pages deploy                                                                                                                                                                                                                |
+| `.github/workflows/ci.yml`                | Lint, format check, and blog freshness on pull requests and pushes to `master`                                                                                                                                                                 |
+| `.github/workflows/favicon.yml`           | On demand and weekly: sync Gravatar icons and open a PR when they change                                                                                                                                                                       |
 | `.github/workflows/quality.yml`           | Lighthouse CI + lychee link check (PRs); devcontainer smoke test (weekly cron)                                                                                                                                                                 |
 | `.github/workflows/images.yml`            | Fails PR if any shipping PNG can be losslessly minified by ≥ 5% (oxipng)                                                                                                                                                                       |
 | `.github/rulesets/branch-master.json`     | Branch-protection rules for `master`, version-controlled (apply via `gh api`)                                                                                                                                                                  |
@@ -81,7 +83,7 @@ bun start               # http-server on :8080 — fastest local loop
 bun run lint            # ESLint
 bun run format          # Prettier check
 bun run validate        # lint + format (matches CI)
-bun run stage           # Produce ./_site (what Pages will serve)
+bun run stage           # Produce ./_site (what Cloudflare Pages serves)
 
 docker compose up       # Production-parity preview (built nginx image)
 ```
@@ -94,7 +96,7 @@ docker compose up       # Production-parity preview (built nginx image)
    not new server-side code in this repo.
 3. **Keep the shipped surface small.** If you add a file that must ship to production,
    add it to `scripts/stage-site.sh` and verify it appears in `_site/` after running
-   `bun run stage`. The deploy workflow only copies files listed in that script.
+   `bun run stage`. The Cloudflare Pages build runs that script, so only listed files ship.
 4. **Don't modify `web-vitals.js` by hand** — it's vendored. Replace it wholesale if upgrading.
 5. **CSP is set via `<meta http-equiv>` in `index.html`.** Any new external origin
    (script, image, fetch) must be added to the appropriate directive.

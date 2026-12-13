@@ -1,0 +1,106 @@
+name: Sync favicon
+
+# Gravatar icons used to refresh inside the GitHub Pages build. Cloudflare Pages
+# does not run this. Dispatch it here, or wait for the Monday run. When the
+# PNGs change, the job pushes chore/sync-favicon and opens a pull request.
+# GRAVATAR_EMAIL must be set as a repository secret. ImageMagick provides convert.
+on:
+  workflow_dispatch:
+  schedule:
+    # Monday, after the weekly quality cron at 09:00 UTC.
+    - cron: '15 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+
+      - name: Sync favicon from Gravatar
+        env:
+          GRAVATAR_EMAIL: ${{ secrets.GRAVATAR_EMAIL }}
+        run: bash scripts/sync-favicon.sh
+
+      - name: Open a pull request if icons changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          icons=(favicon.png apple-touch-icon-180.png icon-192.png icon-512.png)
+          if git diff --quiet -- "${icons[@]}"; then
+            echo "Favicons unchanged."
+            exit 0
+          fi
+
+          tmp=$(mktemp -d)
+          cp "${icons[@]}" "$tmp/"
+          git checkout -- "${icons[@]}"
+
+          branch=chore/sync-favicon
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # checkout fetches master only, so the icon branch is not local yet.
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git fetch origin "$branch"
+            git checkout -B "$branch" FETCH_HEAD
+            lease=$(git rev-parse HEAD)
+          else
+            git checkout -B "$branch"
+            lease=
+          fi
+          cp "$tmp"/* .
+          if git diff --quiet -- "${icons[@]}"; then
+            echo "Branch $branch already has these icons."
+            exit 0
+          fi
+
+          git add -- "${icons[@]}"
+          git commit -m "chore: sync favicon from Gravatar"
+          if [[ -n "$lease" ]]; then
+            git push --force-with-lease="${branch}:${lease}" origin "HEAD:${branch}"
+          else
+            git push origin "HEAD:${branch}"
+          fi
+
+          existing=$(gh pr list --head "$branch" --base master --state open --json number --jq '.[0].number')
+          if [[ -n "${existing}" && "${existing}" != "null" ]]; then
+            echo "Updated pull request #${existing}"
+            exit 0
+          fi
+
+          gh pr create \
+            --base master \
+            --head "$branch" \
+            --title "chore: sync favicon from Gravatar" \
+            --body "$(cat <<'EOF'
+          ## Summary
+
+          Regenerated the site icons from the current Gravatar. The Sync favicon workflow does this on demand and every Monday when `GRAVATAR_EMAIL` is set.
+
+          ## Type
+
+          - [x] chore(ci) — workflow / Actions change
+
+          ## Verification
+
+          - [ ] `bun run validate` passes locally
+          - [x] Icon PNGs differ from `master`
+
+          ## Notes for reviewers
+
+          Opened by `.github/workflows/favicon.yml`. Compare the PNGs before merging.
+          EOF
+          )"

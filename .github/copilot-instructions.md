@@ -8,22 +8,22 @@
 
 - Static personal website. No framework. No build step. No backend.
 - Node 26 LTS + Bun 1.4.5. ESLint v10 flat config. Prettier 3.
-- `master` auto-deploys to GitHub Pages → <https://kevintcoughlin.com>.
+- `master` auto-deploys to Cloudflare Pages → <https://kevintcoughlin.com>.
 - Analytics: **Cloudflare Web Analytics** (Google Analytics + AdSense were removed in #47).
 - Background images: Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`.
 
 ## Workflows you need to know
 
-| Command                  | What it does                                       |
-| ------------------------ | -------------------------------------------------- |
-| `bun install`            | Install dev deps                                   |
-| `bun start`              | http-server on :8080 (raw repo)                    |
-| `bun run stage`          | Produce `./_site` — **what Pages actually serves** |
-| `bun run preview`        | stage + http-server `./_site`                      |
-| `bun run preview:docker` | Production-parity preview via nginx                |
-| `bun run validate`       | ESLint + Prettier (matches CI)                     |
+| Command                  | What it does                                         |
+| ------------------------ | ---------------------------------------------------- |
+| `bun install`            | Install dev deps                                     |
+| `bun start`              | http-server on :8080 (raw repo)                      |
+| `bun run stage`          | Produce `./_site` — **what Cloudflare Pages serves** |
+| `bun run preview`        | stage + http-server `./_site`                        |
+| `bun run preview:docker` | Production-parity preview via nginx                  |
+| `bun run validate`       | ESLint + Prettier (matches CI)                       |
 
-The deploy workflow uses [`scripts/stage-site.sh`](../scripts/stage-site.sh) as the
+Cloudflare Pages runs [`scripts/stage-site.sh`](../scripts/stage-site.sh) as the
 single source of truth for the file list shipped to production. If you add a new
 runtime file, add it there too.
 
@@ -54,7 +54,7 @@ runtime file, add it there too.
 - `.well-known/security.txt` — disclosure contact
 - `scripts/stage-site.sh` — staging script
 - `Dockerfile`, `docker-compose.yml` — local preview parity
-- `.github/workflows/` — CI/CD (deploy, quality, copilot-setup-steps)
+- `.github/workflows/` — CI (ci, quality, favicon, copilot-setup-steps)
 
 ## When unsure
 
