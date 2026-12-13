@@ -9,5 +9,5 @@ Location: United States
 Last update: rolling
 Standards: HTML5, CSS3, JavaScript
 Components: none — single static HTML file
-Hosted: GitHub Pages, Cloudflare
+Hosted: Cloudflare Pages
 Background: bauhaus.cascadiacollections.workers.dev
