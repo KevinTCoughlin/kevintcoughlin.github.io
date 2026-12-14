@@ -117,6 +117,7 @@ const highlighter = await createHighlighter({
     'cpp',
     'dockerfile',
     'go',
+    'java',
     'js',
     'json',
     'kotlin',
