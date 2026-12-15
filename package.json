@@ -12,8 +12,8 @@
     "preview:container": "container build -t kevintcoughlin-site:local . && container run --rm -p 8080:8080 kevintcoughlin-site:local",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --check .",
-    "format:fix": "prettier --write .",
+    "format": "oxfmt --check .",
+    "format:fix": "oxfmt --write .",
     "validate": "bun run lint && bun run format && bun run blog:check"
   },
   "repository": {
@@ -31,7 +31,7 @@
     "@html-eslint/parser": "^0.69.0",
     "eslint": "^10.16.0",
     "http-server": "^14.1.1",
-    "prettier": "^3.10.1",
+    "oxfmt": "0.83.0",
     "shiki": "^4.6.0"
   },
   "packageManager": "bun@1.4.5"

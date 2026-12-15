@@ -38,7 +38,7 @@ bun run preview:docker  # stage + nginx via docker compose (prod parity)
 bun run preview:container  # same image via Apple `container` on macOS (no compose)
 
 bun run lint            # ESLint (incl. html-eslint)
-bun run format          # Prettier check
+bun run format          # Oxfmt check
 bun run validate        # lint + format + blog:check
 ```
 

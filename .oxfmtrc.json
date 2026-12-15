@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "tabWidth": 2,
+  "semi": true,
+  "printWidth": 100,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    ".git",
+    "package-lock.json",
+    "*.min.js",
+    "*.min.css",
+    "*.txt",
+    "*.xml",
+    ".well-known/",
+    "web-vitals.js",
+    ".blog-build",
+    "blog/**/index.html"
+  ]
+}

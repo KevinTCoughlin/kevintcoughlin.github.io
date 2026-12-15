@@ -10,7 +10,7 @@ This file is the canonical entry point for AI coding agents working in this repo
 - **Production:** Cloudflare Pages — auto-deployed on push to `master`
 - **Domain:** <https://kevintcoughlin.com>
 - **Stack:** vanilla HTML / CSS / ES modules, served by Cloudflare Pages
-- **Toolchain:** Node 26 LTS, Bun 1.4.5, ESLint v10 (flat config), Prettier 3
+- **Toolchain:** Node 26 LTS, Bun 1.4.5, ESLint v10 (flat config), Oxfmt 0.83.0
 - **Analytics:** Cloudflare Web Analytics (Google Analytics + AdSense were removed in #47)
 - **Background images:** Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`
 
@@ -88,7 +88,7 @@ bun install             # Bun lockfile + package resolution
 bun start               # http-server on :8080 — raw files, empty writing list
 bun run blog:check      # Build the blog in memory and lint the pages
 bun run lint            # ESLint
-bun run format          # Prettier check
+bun run format          # Oxfmt check
 bun run validate        # lint + format + blog:check
 bun run stage           # Produce ./_site (what Cloudflare Pages serves)
 bun run preview         # stage + http-server ./_site — posts included
@@ -123,7 +123,7 @@ docker compose up       # Production-parity preview (built nginx image)
 - Lighthouse: perf ≥ 90, a11y ≥ 95, best-practices ≥ 90, SEO ≥ 95 (desktop preset, 3 runs)
 - Lychee: no broken links in the staged `index.html` and `sitemap.xml`, or in `README.md`
 - ESLint: html-eslint rules including `require-img-alt`, `no-target-blank`, `require-meta-*`
-- Prettier: all files (see `.prettierignore`)
+- Oxfmt: all files except `ignorePatterns` in `.oxfmtrc.json`
 
 ## Conventions
 

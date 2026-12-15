@@ -41,7 +41,7 @@ import {
   rmdirSync,
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import * as prettier from 'prettier';
+import { format } from 'oxfmt';
 import { createHighlighter } from 'shiki';
 
 const SITE = 'https://kevintcoughlin.com';
@@ -85,7 +85,7 @@ const GA_SNIPPET = `    <!-- Google tag (gtag.js). Production hosts only. -->
     <script>${GA_INLINE}</script>`;
 
 // Replace whatever sha256 the CSP still has with the hash of the bootstrap
-// that is actually in this document (Prettier may rewrap the homepage).
+// that is actually in this document (Oxfmt may rewrap the homepage).
 function stampAnalyticsHash(html) {
   const match = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
   if (!match) throw new Error('GA inline bootstrap not found');
@@ -983,12 +983,18 @@ async function homePage(posts) {
     }
   );
   if (!foundAnalytics) throw new Error('index.html: missing Google tag block');
-  // index.html is Prettier-checked in CI, so emit it already formatted.
-  // Stamp the CSP hash after Prettier in case it rewraps the bootstrap.
-  const options = await prettier.resolveConfig('index.html');
-  return stampAnalyticsHash(
-    await prettier.format(withAnalytics, { ...options, filepath: 'index.html' })
-  );
+  // index.html is Oxfmt-checked in CI, so emit it already formatted.
+  // Stamp the CSP hash after Oxfmt in case it rewraps the bootstrap.
+  // format() does not read .oxfmtrc.json; pass the same options the CLI uses.
+  const config = JSON.parse(readFileSync('.oxfmtrc.json', 'utf8'));
+  delete config.$schema;
+  const formatted = await format('index.html', withAnalytics, config);
+  if (formatted.errors.length > 0) {
+    throw new Error(
+      `oxfmt failed for index.html: ${formatted.errors.map((error) => error.message).join('; ')}`
+    );
+  }
+  return stampAnalyticsHash(formatted.code);
 }
 
 function sitemap(posts, tagGroups) {
