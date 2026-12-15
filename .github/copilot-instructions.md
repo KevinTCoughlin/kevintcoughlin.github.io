@@ -7,7 +7,7 @@
 ## TL;DR
 
 - Static personal website. No framework. No backend. Blog Markdown is rendered during the Pages build; do not commit generated pages.
-- Node 26 LTS + Bun 1.4.5. ESLint v10 flat config. Prettier 3.
+- Node 26 LTS + Bun 1.4.5. ESLint v10 flat config. Oxfmt 0.83.0.
 - `master` auto-deploys to Cloudflare Pages → <https://kevintcoughlin.com>.
 - Analytics: **Cloudflare Web Analytics** (Google Analytics + AdSense were removed in #47).
 - Background images: Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`.
@@ -22,7 +22,7 @@
 | `bun run stage`          | Produce `./_site` — **what Cloudflare Pages serves**   |
 | `bun run preview`        | stage + http-server `./_site` (includes posts)         |
 | `bun run preview:docker` | Production-parity preview via nginx                    |
-| `bun run validate`       | ESLint + Prettier + blog build                         |
+| `bun run validate`       | ESLint + Oxfmt + blog build                            |
 
 Cloudflare Pages runs [`scripts/stage-site.sh`](../scripts/stage-site.sh) as the
 single source of truth for the file list shipped to production. If you add a new

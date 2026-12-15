@@ -57,8 +57,8 @@ val Icons.Filled.Pause: ImageVector
 # header says; they keep those terms inside the GPL-3.0 apps.
 [[annotations]]
 path = [
-    "app/src/main/java/com/cascadiacollections/sir/ui/icons/**",
-    "wear/src/main/java/com/cascadiacollections/sir/wear/icons/**",
+  "app/src/main/java/com/cascadiacollections/sir/ui/icons/**",
+  "wear/src/main/java/com/cascadiacollections/sir/wear/icons/**",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "The Android Open Source Project"
