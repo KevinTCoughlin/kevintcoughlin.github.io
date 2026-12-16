@@ -159,6 +159,19 @@ function highlightCode(html) {
   );
 }
 
+// Code blocks and tables scroll sideways when they are wider than the column,
+// so keyboard users need to be able to focus them (axe
+// scrollable-region-focusable). Highlighted blocks get tabindex in
+// highlightCode; this covers plain blocks and tables. An empty header cell,
+// the corner of a comparison table, becomes a <td>, since a <th> with no text
+// names nothing (axe empty-table-header).
+function makeScrollersFocusable(html) {
+  return html
+    .replace(/<pre>/g, '<pre tabindex="0">')
+    .replace(/<table>/g, '<table tabindex="0">')
+    .replace(/<th((?: [^>]*)?)>\s*<\/th>/g, '<td$1></td>');
+}
+
 // Lowercase words, digits, and single hyphens: `github-actions`, not `GitHub Actions`.
 const TAG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Slugs follow the same rule, so they are safe in URLs, XML, and paths.
@@ -318,8 +331,10 @@ function parsePost(file) {
 
   // Root-relative links would break in feed readers; make every URL absolute.
   // Protocol-relative URLs (`//host/path`) are already absolute.
-  const html = highlightCode(
-    addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`))
+  const html = makeScrollersFocusable(
+    highlightCode(
+      addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`))
+    )
   );
   return {
     slug,
@@ -657,7 +672,8 @@ ${social}
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.25);
       }
-      pre:focus-visible {
+      pre:focus-visible,
+      table:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
