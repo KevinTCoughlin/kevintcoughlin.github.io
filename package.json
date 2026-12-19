@@ -34,5 +34,5 @@
     "oxfmt": "0.83.0",
     "shiki": "^4.6.1"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

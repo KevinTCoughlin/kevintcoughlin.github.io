@@ -11,7 +11,7 @@
 # ---------- Stage 1: install Bun, render the blog, stage runtime assets ----------
 FROM alpine:3.24 AS stage
 WORKDIR /src
-# stage-site.sh installs Bun 1.4.5 when it is not already on PATH.
+# stage-site.sh installs Bun 1.5.0 when it is not already on PATH.
 RUN apk add --no-cache bash curl unzip ca-certificates
 COPY . .
 RUN bash scripts/stage-site.sh /out

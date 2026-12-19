@@ -14,11 +14,11 @@ OUT="${1:-_site}"
 rm -rf "$OUT"
 mkdir -p "$OUT/.well-known"
 
-# CI and this repo pin Bun 1.4.5 (package.json "packageManager"). Cloudflare
+# CI and this repo pin Bun 1.5.0 (package.json "packageManager"). Cloudflare
 # Pages preinstalls Bun and will use BUN_VERSION when that variable is set.
 # Install the pin when the bun on PATH is missing or different, so Markdown
 # rendering matches CI even if the Pages image default moves.
-BUN_PIN="1.4.5"
+BUN_PIN="1.5.0"
 if ! command -v bun >/dev/null 2>&1 || [[ "$(bun --version)" != "$BUN_PIN" ]]; then
   echo "Installing Bun ${BUN_PIN}"
   curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_PIN}"
