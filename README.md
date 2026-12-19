@@ -21,7 +21,7 @@ My personal website. Static, framework-free, deployed to Cloudflare Pages.
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) 26.x (LTS) — pinned via [`.nvmrc`](.nvmrc)
-- [Bun](https://bun.sh/) 1.4.x — installed via Bun setup / local toolchain
+- [Bun](https://bun.sh/) 1.5.x — installed via Bun setup / local toolchain
 - [Docker](https://www.docker.com/) (optional — for production-parity preview)
 
 A [devcontainer](.devcontainer/devcontainer.json) is provided for VS Code and Codespaces.
@@ -74,7 +74,7 @@ A post is included as soon as its Markdown is on `master`, including when
 nothing republishes on a schedule.
 
 Pages preinstalls Bun. Set the build environment variable `BUN_VERSION` to
-`1.4.5` so the image matches CI (`package.json` `packageManager`). The staging
+`1.5.0` so the image matches CI (`package.json` `packageManager`). The staging
 script installs that same version when the bun on `PATH` is different, so the
 deploy still builds if the variable is unset. No deploy hook or other secret
 is required. If the automatic dependency install step in the Pages log fails,

@@ -10,7 +10,7 @@ This file is the canonical entry point for AI coding agents working in this repo
 - **Production:** Cloudflare Pages — auto-deployed on push to `master`
 - **Domain:** <https://kevintcoughlin.com>
 - **Stack:** vanilla HTML / CSS / ES modules, served by Cloudflare Pages
-- **Toolchain:** Node 26 LTS, Bun 1.4.5, ESLint v10 (flat config), Oxfmt 0.83.0
+- **Toolchain:** Node 26 LTS, Bun 1.5.0, ESLint v10 (flat config), Oxfmt 0.83.0
 - **Analytics:** Cloudflare Web Analytics (Google Analytics + AdSense were removed in #47)
 - **Background images:** Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`
 
