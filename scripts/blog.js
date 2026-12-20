@@ -391,7 +391,7 @@ function addHeadingIds(html) {
 // them at the post's permalink.
 const absoluteFragments = (html, url) => html.replace(/href="#/g, `href="${url}#`);
 
-const isoDate = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+const isoDate = (d) => d.toISOString().replace(/\.000Z$/, 'Z');
 const humanDate = (d) =>
   d.toLocaleDateString('en-US', {
     year: 'numeric',
