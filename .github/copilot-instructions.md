@@ -7,7 +7,7 @@
 ## TL;DR
 
 - Static personal website. No framework. No backend. Blog Markdown is rendered during the Pages build; do not commit generated pages.
-- Node 26 LTS + Bun 1.5.0. ESLint v10 flat config. Oxfmt 0.83.0.
+- Node 26 LTS + Bun 1.5.0. ESLint v10 flat config. Oxfmt 0.84.0.
 - `master` auto-deploys to Cloudflare Pages → <https://kevintcoughlin.com>.
 - Analytics: **Cloudflare Web Analytics** (Google Analytics + AdSense were removed in #47).
 - Background images: Cloudflare Worker at `bauhaus.cascadiacollections.workers.dev`.
