@@ -18,15 +18,17 @@ jobs:
     name: PNG losslessly minifiable?
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # oxipng ships a static-linked binary; grab the latest release.
       - name: Install oxipng
         run: |
           set -euo pipefail
-          VER=$(curl -fsSL https://api.github.com/repos/shssoichiro/oxipng/releases/latest \
+          VER=$(curl --proto '=https' --tlsv1.2 -fsSL https://api.github.com/repos/shssoichiro/oxipng/releases/latest \
                 | grep -oE '"tag_name": *"v[^"]+"' | head -1 | sed 's/.*v//;s/"//')
-          curl -fsSL -o /tmp/oxipng.tar.gz \
+          curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/oxipng.tar.gz \
             "https://github.com/shssoichiro/oxipng/releases/download/v${VER}/oxipng-${VER}-x86_64-unknown-linux-musl.tar.gz"
           tar -xzf /tmp/oxipng.tar.gz -C /tmp
           sudo mv /tmp/oxipng-*/oxipng /usr/local/bin/

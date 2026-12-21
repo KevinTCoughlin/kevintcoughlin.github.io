@@ -21,10 +21,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: '1.5.0'
 
@@ -32,7 +34,7 @@ jobs:
         run: bash scripts/stage-site.sh _site
 
       - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v13
+        uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # v13
         with:
           configPath: ./.lighthouserc.json
           uploadArtifacts: true
@@ -55,10 +57,12 @@ jobs:
         --remap 'https://kevintcoughlin.com/blog/ file://${{ github.workspace }}/_site/blog/'
         '_site/index.html' 'README.md' '_site/sitemap.xml'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: '1.5.0'
 
@@ -66,7 +70,7 @@ jobs:
         run: bash scripts/stage-site.sh _site
 
       - name: Restore lychee cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .lycheecache
           key: cache-lychee-${{ github.sha }}
@@ -87,7 +91,7 @@ jobs:
       - name: Run lychee
         id: lychee
         continue-on-error: true
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: ${{ env.LYCHEE_ARGS }}
           fail: true
@@ -98,7 +102,7 @@ jobs:
 
       - name: Retry lychee
         if: steps.lychee.outcome == 'failure'
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: ${{ env.LYCHEE_ARGS }}
           fail: true
@@ -113,10 +117,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Build devcontainer and validate
-        uses: devcontainers/ci@v0.3
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba43580f0fc1ca # v0.3
         with:
           push: never
           runCmd: |

@@ -21,7 +21,7 @@ mkdir -p "$OUT/.well-known"
 BUN_PIN="1.5.0"
 if ! command -v bun >/dev/null 2>&1 || [[ "$(bun --version)" != "$BUN_PIN" ]]; then
   echo "Installing Bun ${BUN_PIN}"
-  curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_PIN}"
+  curl --proto '=https' --tlsv1.2 -fsSL https://bun.sh/install | bash -s "bun-v${BUN_PIN}"
   export PATH="${HOME}/.bun/bin:${PATH}"
   hash -r
 fi
