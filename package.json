@@ -31,7 +31,7 @@
     "@html-eslint/parser": "^0.69.0",
     "eslint": "^10.16.0",
     "http-server": "^14.1.1",
-    "oxfmt": "0.83.0",
+    "oxfmt": "0.84.0",
     "shiki": "^4.6.1"
   },
   "packageManager": "bun@1.5.0"
