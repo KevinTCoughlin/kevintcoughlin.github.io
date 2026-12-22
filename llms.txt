@@ -31,6 +31,10 @@
 - [mc-dad-server](https://kevintcoughlin.com/mc-dad-server/): a Minecraft server in about two minutes (Go).
 - [minecraft-server](https://github.com/KevinTCoughlin/minecraft-server): a PaperMC server for Java and Bedrock, with Kotlin plugins, running in a container.
 - [magic-square](https://github.com/KevinTCoughlin/magic-square): a 3x3 puzzle. Fill the grid so every row, column and diagonal sums to the same number.
+- [gdslim](https://github.com/KevinTCoughlin/gdslim): prototype for smaller Godot 4.8 exports by writing a build profile that strips unused engine classes.
+- [rattle-action](https://github.com/KevinTCoughlin/rattle-action): dual-build GitHub Action and reusable workflow for Rust and formally proved Rattle verification.
+- [deathban-pro](https://kevintcoughlin.com/deathban-pro/): configurable hardcore death-ban plugin for Paper Minecraft servers.
+- [Paddle Quest](https://github.com/cascadiacollections/paddlequest): solo wall-bounce paddle-ball demo for Meta Quest 3 and 3S, built with Godot 4.8 and OpenXR.
 - [Cascadia Collections](https://www.cascadiacollections.com/): the independent studio Kevin founded, which publishes these.
 
 ## Verifying identity
