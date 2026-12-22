@@ -28,8 +28,15 @@ FROM nginx:1.31-alpine AS runtime
 RUN sed -i 's/listen\s*80;/listen 8080;/' /etc/nginx/conf.d/default.conf \
  && sed -i 's|/usr/share/nginx/html|/srv|g' /etc/nginx/conf.d/default.conf \
  && sed -i -E 's|^pid\s+.*;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+ && printf '%s\n' \
+    'server_tokens off;' \
+    'add_header X-Content-Type-Options "nosniff" always;' \
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;' \
+    'add_header X-Frame-Options "SAMEORIGIN" always;' \
+    > /etc/nginx/conf.d/security.conf \
  && mkdir -p /srv /var/cache/nginx \
- && chown -R nginx:nginx /srv /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
+ && chown -R nginx:nginx /srv /var/cache/nginx /var/log/nginx /etc/nginx/conf.d \
+ && find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 
 COPY --from=stage --chown=nginx:nginx /out /srv
 

@@ -9,11 +9,14 @@ services:
     ports:
       - '8084:8080'
     read_only: true
+    cap_drop:
+      - ALL
+    pids_limit: 128
     tmpfs:
       # Podman/Docker both support tmpfs mode; keep /var/cache/nginx writable
       # for nginx's client/proxy temp directories without relying on uid/gid.
-      - /var/cache/nginx:mode=1777
-      - /tmp:mode=1777
+      - /var/cache/nginx:noexec,nosuid,nodev,mode=1777
+      - /tmp:noexec,nosuid,nodev,mode=1777
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped

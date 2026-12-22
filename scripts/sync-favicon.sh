@@ -18,7 +18,7 @@ SOURCE=$(mktemp --suffix=.png)
 trap 'rm -f "$SOURCE"' EXIT
 
 echo "Fetching Gravatar …"
-if ! HTTP_CODE=$(curl --connect-timeout 10 --max-time 30 -sS -o "$SOURCE" -w "%{http_code}" "$URL"); then
+if ! HTTP_CODE=$(curl --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 30 -sS -o "$SOURCE" -w "%{http_code}" "$URL"); then
   echo "Failed to fetch Gravatar — skipping sync" >&2
   exit 0
 fi

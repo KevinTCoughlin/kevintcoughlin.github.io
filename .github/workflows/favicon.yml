@@ -21,10 +21,11 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: master
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install ImageMagick
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
@@ -46,8 +47,19 @@ jobs:
           fi
 
           tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
           cp "${icons[@]}" "$tmp/"
           git checkout -- "${icons[@]}"
+
+          askpass="$tmp/askpass"
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'case "$1" in' \
+            '  *Username*) printf "%s\n" "x-access-token" ;;' \
+            '  *) printf "%s\n" "${GH_TOKEN}" ;;' \
+            'esac' > "$askpass"
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
 
           branch=chore/sync-favicon
           git config user.name "github-actions[bot]"
@@ -61,7 +73,7 @@ jobs:
             git checkout -B "$branch"
             lease=
           fi
-          cp "$tmp"/* .
+          cp "$tmp"/*.png .
           if git diff --quiet -- "${icons[@]}"; then
             echo "Branch $branch already has these icons."
             exit 0
