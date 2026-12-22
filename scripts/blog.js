@@ -393,8 +393,27 @@ function addHeadingIds(html) {
 }
 
 // Feed readers resolve fragment-only links against the feed URL, so point
-// them at the post's permalink.
-const absoluteFragments = (html, url) => html.replace(/href="#/g, `href="${url}#`);
+// them at the post's permalink. Scope to actual anchor/area start-tag `href`
+// attributes so literal `href="#..."` strings inside highlighted code blocks
+// or other attribute values are left untouched.
+function absoluteFragments(html, url) {
+  return html.replace(
+    /<(a|area)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    (_, name, attrs, close) => {
+      const rewritten = attrs.replace(
+        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+        (attr, ws, key, dq, sq, uq) => {
+          if (key.toLowerCase() !== 'href') return attr;
+          if (dq !== undefined && dq.startsWith('#')) return `${ws}${key}="${url}${dq}"`;
+          if (sq !== undefined && sq.startsWith('#')) return `${ws}${key}='${url}${sq}'`;
+          if (uq !== undefined && uq.startsWith('#')) return `${ws}${key}=${url}${uq}`;
+          return attr;
+        }
+      );
+      return `<${name}${rewritten}${close}>`;
+    }
+  );
+}
 
 const isoDate = (d) => d.toISOString().replace(/\.000Z$/, 'Z');
 const humanDate = (d) =>

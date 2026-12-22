@@ -110,3 +110,58 @@ describe('scripts/blog.js CSP hash stamping', () => {
     });
   });
 });
+
+describe('scripts/blog.js Atom feed fragment rewriting', () => {
+  it('rewrites anchor fragment links without mutating href="#..." inside highlighted code blocks', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-fragment-links-in-code.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Fragment links in code',
+          '',
+          'Jump straight to [details](#details) below.',
+          '',
+          '```bash',
+          'echo \'<a href="#details">Details</a>\'',
+          '```',
+          '',
+          '```js',
+          'const snippet = \'<a href="#details">Details</a>\';',
+          '```',
+          '',
+          '## Details',
+          '',
+          'More context here.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/fragment-links-in-code/';
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'fragment-links-in-code', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="#details">details</a>');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain(
+        `'&amp;#x3C;a href=&quot;#details&quot;&gt;Details&amp;#x3C;/a&gt;'`
+      );
+      expect(feedXml).not.toContain(`&amp;#x3C;a href=&quot;${postUrl}#details&quot;&gt;`);
+    });
+  });
+});
