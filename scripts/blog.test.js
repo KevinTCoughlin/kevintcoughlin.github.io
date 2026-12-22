@@ -1,0 +1,112 @@
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { execPath } from 'node:process';
+import { describe, expect, it } from 'bun:test';
+
+const REPO_ROOT = resolve(import.meta.dir, '..');
+
+function withTempWorkspace(run) {
+  const dir = mkdtempSync(join(tmpdir(), 'blog-csp-hash-'));
+  try {
+    mkdirSync(join(dir, 'blog', 'posts'), { recursive: true });
+    symlinkSync(join(REPO_ROOT, 'node_modules'), join(dir, 'node_modules'));
+    cpSync(join(REPO_ROOT, 'scripts', 'blog.js'), join(dir, 'scripts', 'blog.js'));
+    cpSync(join(REPO_ROOT, '.oxfmtrc.json'), join(dir, '.oxfmtrc.json'));
+    cpSync(join(REPO_ROOT, 'index.html'), join(dir, 'index.html'));
+    cpSync(join(REPO_ROOT, 'sitemap.xml'), join(dir, 'sitemap.xml'));
+    run(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe('scripts/blog.js CSP hash stamping', () => {
+  it('updates only the CSP meta tag when a post description mentions a sha256 hash', () => {
+    withTempWorkspace((dir) => {
+      const descriptionHash = 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-csp-hash-example.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          `description: Example CSP token ${descriptionHash} stays verbatim in meta description.`,
+          'tags:',
+          '  - security',
+          '---',
+          '',
+          '# CSP hash example',
+          '',
+          'Testing that meta descriptions containing a sha256 token are not overwritten.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postHtml = readFileSync(join(outDir, 'blog', 'csp-hash-example', 'index.html'), 'utf8');
+      expect(postHtml).toContain(
+        `<meta name="description" content="Example CSP token ${descriptionHash} stays verbatim in meta description." />`
+      );
+      expect(postHtml).not.toContain(`'${descriptionHash}'`);
+    });
+  });
+
+  it('stamps the CSP meta tag on index.html even when an earlier sha256 token appears in head', () => {
+    withTempWorkspace((dir) => {
+      const descriptionHash = 'sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
+      const indexPath = join(dir, 'index.html');
+      const originalIndex = readFileSync(indexPath, 'utf8');
+      const modifiedIndex = originalIndex
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+          `<meta name="description" content="Mentions ${descriptionHash} before CSP." />`
+        )
+        .replace(
+          /(http-equiv="Content-Security-Policy"[\s\S]*?)sha256-[A-Za-z0-9+/]+={0,2}/,
+          '$1sha256-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC='
+        );
+      writeFileSync(indexPath, modifiedIndex);
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-hello.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - notes',
+          '---',
+          '',
+          '# Hello',
+          '',
+          'A short post.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const builtIndex = readFileSync(join(outDir, 'index.html'), 'utf8');
+      expect(builtIndex).toContain(`Mentions ${descriptionHash} before CSP.`);
+      expect(builtIndex).not.toContain('sha256-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC=');
+    });
+  });
+});

@@ -84,15 +84,20 @@ const GA_HASH = 'sha256-' + createHash('sha256').update(GA_INLINE).digest('base6
 const GA_SNIPPET = `    <!-- Google tag (gtag.js). Production hosts only. -->
     <script>${GA_INLINE}</script>`;
 
+const CSP_META_RE = /<meta\b[^>]*\bhttp-equiv="Content-Security-Policy"[^>]*>/;
+const CSP_SHA256_RE = /'sha256-[A-Za-z0-9+/]+={0,2}'/;
+
 // Replace whatever sha256 the CSP still has with the hash of the bootstrap
 // that is actually in this document (Oxfmt may rewrap the homepage).
 function stampAnalyticsHash(html) {
   const match = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
   if (!match) throw new Error('GA inline bootstrap not found');
   const hash = 'sha256-' + createHash('sha256').update(match[1]).digest('base64');
-  if (!/sha256-[A-Za-z0-9+/]+={0,2}/.test(html)) throw new Error('CSP sha256 source missing');
-  const next = html.replace(/sha256-[A-Za-z0-9+/]+={0,2}/, hash);
-  if (!next.includes(`'${hash}'`)) throw new Error('CSP hash was not written');
+  const cspTag = html.match(CSP_META_RE)?.[0];
+  if (!cspTag || !CSP_SHA256_RE.test(cspTag)) throw new Error('CSP sha256 source missing');
+  const nextCspTag = cspTag.replace(CSP_SHA256_RE, `'${hash}'`);
+  const next = html.replace(cspTag, () => nextCspTag);
+  if (!nextCspTag.includes(`'${hash}'`)) throw new Error('CSP hash was not written');
   return next;
 }
 
@@ -1078,7 +1083,8 @@ function assertAnalytics(path, html) {
   const inline = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
   if (!inline) throw new Error(`${path}: missing GA bootstrap`);
   const hash = 'sha256-' + createHash('sha256').update(inline[1]).digest('base64');
-  if (!html.includes(`'${hash}'`)) {
+  const cspTag = html.match(CSP_META_RE)?.[0];
+  if (!cspTag || !cspTag.includes(`'${hash}'`)) {
     throw new Error(`${path}: CSP hash does not match the GA bootstrap`);
   }
 }
