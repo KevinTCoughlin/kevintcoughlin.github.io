@@ -1037,7 +1037,7 @@ function sitemap(posts, tagGroups) {
       .join('\n')
   );
   // 404.html is a real page. It stays out of the sitemap.
-  if (/<loc>[^<]*\/404(?:\.html)?\/?</.test(xml)) {
+  if (/<loc>(?:https?:\/\/[^/<]+)?\/404(?:\.html)?\/?</.test(xml)) {
     throw new Error('sitemap.xml must not list 404.html');
   }
   return xml;
