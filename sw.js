@@ -48,11 +48,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.open(IMAGE_CACHE).then(async (cache) => {
-      const cached = await cache.match(request);
+    (async () => {
+      let cache = null;
+      let cached;
+      try {
+        cache = await caches.open(IMAGE_CACHE);
+        cached = await cache.match(request);
+      } catch (_e) {
+        /* cache open/read failures are non-fatal; fall back to network */
+      }
       const networkPromise = fetch(request)
         .then((response) => {
-          if (response.ok || response.type === 'opaque') {
+          if (cache && (response.ok || response.type === 'opaque')) {
             return updateImageCache(cache, request, response.clone())
               .catch(() => {
                 /* cache write failures are non-fatal */
@@ -74,6 +81,6 @@ self.addEventListener('fetch', (event) => {
       }
 
       return Response.error();
-    })
+    })()
   );
 });
