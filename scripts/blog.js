@@ -84,15 +84,20 @@ const GA_HASH = 'sha256-' + createHash('sha256').update(GA_INLINE).digest('base6
 const GA_SNIPPET = `    <!-- Google tag (gtag.js). Production hosts only. -->
     <script>${GA_INLINE}</script>`;
 
+const CSP_META_RE = /<meta\b[^>]*\bhttp-equiv="Content-Security-Policy"[^>]*>/;
+const CSP_SHA256_RE = /'sha256-[A-Za-z0-9+/]+={0,2}'/;
+
 // Replace whatever sha256 the CSP still has with the hash of the bootstrap
 // that is actually in this document (Oxfmt may rewrap the homepage).
 function stampAnalyticsHash(html) {
   const match = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
   if (!match) throw new Error('GA inline bootstrap not found');
   const hash = 'sha256-' + createHash('sha256').update(match[1]).digest('base64');
-  if (!/sha256-[A-Za-z0-9+/]+={0,2}/.test(html)) throw new Error('CSP sha256 source missing');
-  const next = html.replace(/sha256-[A-Za-z0-9+/]+={0,2}/, hash);
-  if (!next.includes(`'${hash}'`)) throw new Error('CSP hash was not written');
+  const cspTag = html.match(CSP_META_RE)?.[0];
+  if (!cspTag || !CSP_SHA256_RE.test(cspTag)) throw new Error('CSP sha256 source missing');
+  const nextCspTag = cspTag.replace(CSP_SHA256_RE, `'${hash}'`);
+  const next = html.replace(cspTag, () => nextCspTag);
+  if (!nextCspTag.includes(`'${hash}'`)) throw new Error('CSP hash was not written');
   return next;
 }
 
@@ -332,9 +337,7 @@ function parsePost(file) {
   // Root-relative links would break in feed readers; make every URL absolute.
   // Protocol-relative URLs (`//host/path`) are already absolute.
   const html = makeScrollersFocusable(
-    highlightCode(
-      addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`))
-    )
+    highlightCode(addHeadingIds(absoluteRootUrls(Bun.markdown.html(markdown))))
   );
   return {
     slug,
@@ -387,9 +390,51 @@ function addHeadingIds(html) {
   });
 }
 
+// Rewrite root-relative `href` and `src` attributes on HTML start tags so
+// links and assets work in feed readers without mutating `data-*` attributes
+// or quoted attribute values. Protocol-relative URLs (`//host/path`) stay as-is.
+function absoluteRootUrls(html) {
+  return html.replace(
+    /<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    (_, name, attrs, close) => {
+      const rewritten = attrs.replace(
+        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+        (attr, ws, key, dq, sq, uq) => {
+          const lower = key.toLowerCase();
+          if (lower !== 'href' && lower !== 'src') return attr;
+          if (dq !== undefined && /^\/(?!\/)/.test(dq)) return `${ws}${key}="${SITE}${dq}"`;
+          if (sq !== undefined && /^\/(?!\/)/.test(sq)) return `${ws}${key}='${SITE}${sq}'`;
+          if (uq !== undefined && /^\/(?!\/)/.test(uq)) return `${ws}${key}=${SITE}${uq}`;
+          return attr;
+        }
+      );
+      return `<${name}${rewritten}${close}>`;
+    }
+  );
+}
+
 // Feed readers resolve fragment-only links against the feed URL, so point
-// them at the post's permalink.
-const absoluteFragments = (html, url) => html.replace(/href="#/g, `href="${url}#`);
+// them at the post's permalink. Scope to actual anchor/area start-tag `href`
+// attributes so literal `href="#..."` strings inside highlighted code blocks
+// or other attribute values are left untouched.
+function absoluteFragments(html, url) {
+  return html.replace(
+    /<(a|area)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    (_, name, attrs, close) => {
+      const rewritten = attrs.replace(
+        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+        (attr, ws, key, dq, sq, uq) => {
+          if (key.toLowerCase() !== 'href') return attr;
+          if (dq !== undefined && dq.startsWith('#')) return `${ws}${key}="${url}${dq}"`;
+          if (sq !== undefined && sq.startsWith('#')) return `${ws}${key}='${url}${sq}'`;
+          if (uq !== undefined && uq.startsWith('#')) return `${ws}${key}=${url}${uq}`;
+          return attr;
+        }
+      );
+      return `<${name}${rewritten}${close}>`;
+    }
+  );
+}
 
 const isoDate = (d) => d.toISOString().replace(/\.000Z$/, 'Z');
 const humanDate = (d) =>
@@ -1078,7 +1123,8 @@ function assertAnalytics(path, html) {
   const inline = html.match(/<script>(\n\s*\(function \(\) \{[\s\S]*?)<\/script>/);
   if (!inline) throw new Error(`${path}: missing GA bootstrap`);
   const hash = 'sha256-' + createHash('sha256').update(inline[1]).digest('base64');
-  if (!html.includes(`'${hash}'`)) {
+  const cspTag = html.match(CSP_META_RE)?.[0];
+  if (!cspTag || !cspTag.includes(`'${hash}'`)) {
     throw new Error(`${path}: CSP hash does not match the GA bootstrap`);
   }
 }

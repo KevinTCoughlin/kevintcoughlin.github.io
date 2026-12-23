@@ -1,0 +1,218 @@
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { execPath } from 'node:process';
+import { describe, expect, it } from 'bun:test';
+
+const REPO_ROOT = resolve(import.meta.dir, '..');
+
+function withTempWorkspace(run) {
+  const dir = mkdtempSync(join(tmpdir(), 'blog-csp-hash-'));
+  try {
+    mkdirSync(join(dir, 'blog', 'posts'), { recursive: true });
+    symlinkSync(join(REPO_ROOT, 'node_modules'), join(dir, 'node_modules'));
+    cpSync(join(REPO_ROOT, 'scripts', 'blog.js'), join(dir, 'scripts', 'blog.js'));
+    cpSync(join(REPO_ROOT, '.oxfmtrc.json'), join(dir, '.oxfmtrc.json'));
+    cpSync(join(REPO_ROOT, 'index.html'), join(dir, 'index.html'));
+    cpSync(join(REPO_ROOT, 'sitemap.xml'), join(dir, 'sitemap.xml'));
+    run(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe('scripts/blog.js CSP hash stamping', () => {
+  it('updates only the CSP meta tag when a post description mentions a sha256 hash', () => {
+    withTempWorkspace((dir) => {
+      const descriptionHash = 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-csp-hash-example.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          `description: Example CSP token ${descriptionHash} stays verbatim in meta description.`,
+          'tags:',
+          '  - security',
+          '---',
+          '',
+          '# CSP hash example',
+          '',
+          'Testing that meta descriptions containing a sha256 token are not overwritten.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postHtml = readFileSync(join(outDir, 'blog', 'csp-hash-example', 'index.html'), 'utf8');
+      expect(postHtml).toContain(
+        `<meta name="description" content="Example CSP token ${descriptionHash} stays verbatim in meta description." />`
+      );
+      expect(postHtml).not.toContain(`'${descriptionHash}'`);
+    });
+  });
+
+  it('stamps the CSP meta tag on index.html even when an earlier sha256 token appears in head', () => {
+    withTempWorkspace((dir) => {
+      const descriptionHash = 'sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
+      const indexPath = join(dir, 'index.html');
+      const originalIndex = readFileSync(indexPath, 'utf8');
+      const modifiedIndex = originalIndex
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+          `<meta name="description" content="Mentions ${descriptionHash} before CSP." />`
+        )
+        .replace(
+          /(http-equiv="Content-Security-Policy"[\s\S]*?)sha256-[A-Za-z0-9+/]+={0,2}/,
+          '$1sha256-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC='
+        );
+      writeFileSync(indexPath, modifiedIndex);
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-hello.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - notes',
+          '---',
+          '',
+          '# Hello',
+          '',
+          'A short post.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const builtIndex = readFileSync(join(outDir, 'index.html'), 'utf8');
+      expect(builtIndex).toContain(`Mentions ${descriptionHash} before CSP.`);
+      expect(builtIndex).not.toContain('sha256-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC=');
+    });
+  });
+});
+
+describe('scripts/blog.js Atom feed fragment rewriting', () => {
+  it('rewrites anchor fragment links without mutating href="#..." inside highlighted code blocks', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-fragment-links-in-code.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Fragment links in code',
+          '',
+          'Jump straight to [details](#details) below.',
+          '',
+          '```bash',
+          'echo \'<a href="#details">Details</a>\'',
+          '```',
+          '',
+          '```js',
+          'const snippet = \'<a href="#details">Details</a>\';',
+          '```',
+          '',
+          '## Details',
+          '',
+          'More context here.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/fragment-links-in-code/';
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'fragment-links-in-code', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="#details">details</a>');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain(
+        `'&amp;#x3C;a href=&quot;#details&quot;&gt;Details&amp;#x3C;/a&gt;'`
+      );
+      expect(feedXml).not.toContain(`&amp;#x3C;a href=&quot;${postUrl}#details&quot;&gt;`);
+    });
+  });
+});
+
+describe('scripts/blog.js root-relative URL rewriting', () => {
+  it('rewrites root-relative href/src attributes without mutating data-* or attribute values', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-root-relative-url-scope.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Root-relative URL scope',
+          '',
+          'Read the [blog](/blog/) or visit [cdn](//cdn.example.com/asset.png).',
+          '',
+          '<a data-href="/keep-data" href=\'/blog/tags/\'>Tags</a>',
+          '',
+          '<img data-src="/keep.png" SRC="/favicon.png" alt="Icon" />',
+          '',
+          '<span title=\'example href="/keep-title" src="/keep-src"\'>Note</span>',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'root-relative-url-scope', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain('<a href="//cdn.example.com/asset.png">cdn</a>');
+      expect(postHtml).toContain(
+        `<a data-href="/keep-data" href='https://kevintcoughlin.com/blog/tags/'>Tags</a>`
+      );
+      expect(postHtml).toContain(
+        '<img data-src="/keep.png" SRC="https://kevintcoughlin.com/favicon.png" alt="Icon" />'
+      );
+      expect(postHtml).toContain(
+        `<span title='example href="/keep-title" src="/keep-src"'>Note</span>`
+      );
+    });
+  });
+});
