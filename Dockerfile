@@ -9,7 +9,7 @@
 #   container run --rm -p 8080:8080 kevintcoughlin-site:local
 
 # ---------- Stage 1: install Bun, render the blog, stage runtime assets ----------
-FROM alpine:3.24 AS stage
+FROM alpine:3.25 AS stage
 WORKDIR /src
 # stage-site.sh installs Bun 1.5.0 when it is not already on PATH.
 RUN apk add --no-cache bash curl unzip ca-certificates
