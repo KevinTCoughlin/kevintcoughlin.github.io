@@ -165,3 +165,54 @@ describe('scripts/blog.js Atom feed fragment rewriting', () => {
     });
   });
 });
+
+describe('scripts/blog.js root-relative URL rewriting', () => {
+  it('rewrites root-relative href/src attributes without mutating data-* or attribute values', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-root-relative-url-scope.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Root-relative URL scope',
+          '',
+          'Read the [blog](/blog/) or visit [cdn](//cdn.example.com/asset.png).',
+          '',
+          '<a data-href="/keep-data" href=\'/blog/tags/\'>Tags</a>',
+          '',
+          '<img data-src="/keep.png" SRC="/favicon.png" alt="Icon" />',
+          '',
+          '<span title=\'example href="/keep-title" src="/keep-src"\'>Note</span>',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'root-relative-url-scope', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain('<a href="//cdn.example.com/asset.png">cdn</a>');
+      expect(postHtml).toContain(
+        `<a data-href="/keep-data" href='https://kevintcoughlin.com/blog/tags/'>Tags</a>`
+      );
+      expect(postHtml).toContain(
+        '<img data-src="/keep.png" SRC="https://kevintcoughlin.com/favicon.png" alt="Icon" />'
+      );
+      expect(postHtml).toContain(
+        `<span title='example href="/keep-title" src="/keep-src"'>Note</span>`
+      );
+    });
+  });
+});

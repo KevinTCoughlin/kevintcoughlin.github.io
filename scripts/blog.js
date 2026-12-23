@@ -337,9 +337,7 @@ function parsePost(file) {
   // Root-relative links would break in feed readers; make every URL absolute.
   // Protocol-relative URLs (`//host/path`) are already absolute.
   const html = makeScrollersFocusable(
-    highlightCode(
-      addHeadingIds(Bun.markdown.html(markdown).replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`))
-    )
+    highlightCode(addHeadingIds(absoluteRootUrls(Bun.markdown.html(markdown))))
   );
   return {
     slug,
@@ -390,6 +388,29 @@ function addHeadingIds(html) {
     used.add(id);
     return `<h${level} id="${id}">${inner}</h${level}>`;
   });
+}
+
+// Rewrite root-relative `href` and `src` attributes on HTML start tags so
+// links and assets work in feed readers without mutating `data-*` attributes
+// or quoted attribute values. Protocol-relative URLs (`//host/path`) stay as-is.
+function absoluteRootUrls(html) {
+  return html.replace(
+    /<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    (_, name, attrs, close) => {
+      const rewritten = attrs.replace(
+        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+        (attr, ws, key, dq, sq, uq) => {
+          const lower = key.toLowerCase();
+          if (lower !== 'href' && lower !== 'src') return attr;
+          if (dq !== undefined && /^\/(?!\/)/.test(dq)) return `${ws}${key}="${SITE}${dq}"`;
+          if (sq !== undefined && /^\/(?!\/)/.test(sq)) return `${ws}${key}='${SITE}${sq}'`;
+          if (uq !== undefined && /^\/(?!\/)/.test(uq)) return `${ws}${key}=${SITE}${uq}`;
+          return attr;
+        }
+      );
+      return `<${name}${rewritten}${close}>`;
+    }
+  );
 }
 
 // Feed readers resolve fragment-only links against the feed URL, so point
