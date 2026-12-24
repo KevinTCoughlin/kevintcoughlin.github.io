@@ -8,14 +8,14 @@ const SW_PATH = resolve(import.meta.dir, '..', 'sw.js');
 const SW_SOURCE = readFileSync(SW_PATH, 'utf8');
 const TODAY_URL = 'https://bauhaus.cascadiacollections.workers.dev/api/today?d=2026-12-23';
 
-function loadServiceWorker({ caches, fetch }) {
+function loadServiceWorker({ caches, fetch, claim = () => Promise.resolve() }) {
   const listeners = new Map();
   const self = {
     addEventListener(type, listener) {
       listeners.set(type, listener);
     },
     skipWaiting: () => Promise.resolve(),
-    clients: { claim: () => Promise.resolve() },
+    clients: { claim },
   };
   runInNewContext(SW_SOURCE, {
     self,
@@ -25,6 +25,15 @@ function loadServiceWorker({ caches, fetch }) {
     Response: globalThis.Response,
   });
   return {
+    dispatchActivate() {
+      let activation;
+      listeners.get('activate')({
+        waitUntil(promise) {
+          activation = promise;
+        },
+      });
+      return activation;
+    },
     dispatchFetch(request) {
       let responsePromise = null;
       const waitUntilPromises = [];
@@ -44,6 +53,19 @@ function loadServiceWorker({ caches, fetch }) {
 }
 
 describe('sw.js CacheStorage failure fallback', () => {
+  it('claims clients when cache listing fails during activation', async () => {
+    let claimed = false;
+    const sw = loadServiceWorker({
+      caches: { keys: () => Promise.reject(new Error('unavailable')) },
+      claim: async () => {
+        claimed = true;
+      },
+    });
+
+    await sw.dispatchActivate();
+    expect(claimed).toBe(true);
+  });
+
   it('falls back to network when caches.open rejects', async () => {
     const networkResponse = new globalThis.Response('image-bytes', { status: 200 });
     const sw = loadServiceWorker({
