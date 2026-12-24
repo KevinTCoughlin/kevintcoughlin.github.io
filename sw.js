@@ -6,22 +6,22 @@ self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
 });
 
+async function activate() {
+  try {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== IMAGE_CACHE)
+        .map((key) => caches.delete(key))
+    );
+  } catch (_e) {
+    /* Cache cleanup failures should not prevent claiming clients. */
+  }
+  await self.clients.claim();
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.map((key) => {
-            if (key.startsWith(CACHE_PREFIX) && key !== IMAGE_CACHE) {
-              return caches.delete(key);
-            }
-            return Promise.resolve(false);
-          })
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(activate());
 });
 
 function isBauhausImageRequest(request) {
