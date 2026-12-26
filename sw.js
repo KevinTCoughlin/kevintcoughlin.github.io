@@ -33,6 +33,9 @@ function isBauhausImageRequest(request) {
   return false;
 }
 
+// Keep each write and its cleanup together so concurrent updates cannot evict each other.
+let pendingUpdate = Promise.resolve();
+
 async function updateImageCache(cache, request, response) {
   await cache.put(request, response);
   const entries = await cache.keys();
@@ -60,11 +63,13 @@ self.addEventListener('fetch', (event) => {
       const networkPromise = fetch(request)
         .then((response) => {
           if (cache && (response.ok || response.type === 'opaque')) {
-            return updateImageCache(cache, request, response.clone())
+            const copy = response.clone();
+            pendingUpdate = pendingUpdate
+              .then(() => updateImageCache(cache, request, copy))
               .catch(() => {
                 /* cache write failures are non-fatal */
-              })
-              .then(() => response);
+              });
+            return pendingUpdate.then(() => response);
           }
           return response;
         })

@@ -113,3 +113,21 @@ describe('sw.js CacheStorage failure fallback', () => {
     expect(response.type).toBe('error');
   });
 });
+
+it('keeps one cached image after concurrent requests for different dates', async () => {
+  const entries = new Map();
+  const cache = {
+    match: async () => undefined,
+    put: async (request) => entries.set(request.url, request),
+    keys: async () => [...entries.values()],
+    delete: async (request) => entries.delete(request.url),
+  };
+  const sw = loadServiceWorker({
+    caches: { open: async () => cache },
+    fetch: async () => new globalThis.Response('image'),
+  });
+
+  const urls = [TODAY_URL, TODAY_URL.replace('12-23', '12-24')];
+  await Promise.all(urls.map((url) => sw.dispatchFetch({ method: 'GET', url }).responsePromise));
+  expect(entries.size).toBe(1);
+});
