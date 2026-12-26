@@ -35,11 +35,13 @@
   // Loads the image and metadata for `date`, fading out then in.
   function loadDate(date) {
     var token = ++loadToken;
+    var failed = false;
     bg.classList.remove('loaded');
     updateAttribution('bauhaus');
     bg.onerror = function () {
       if (token !== loadToken) return;
       if (bg.src.indexOf('data:image/svg') !== 0) {
+        failed = true;
         bg.onerror = null;
         bg.src = FALLBACK;
         updateAttribution('bauhaus (offline fallback)');
@@ -78,7 +80,7 @@
         return r.json();
       })
       .then(function (data) {
-        if (token !== loadToken) return;
+        if (token !== loadToken || failed) return;
         if (data && data.title) {
           if (date === today) {
             try {
@@ -125,14 +127,30 @@
 
   // ── Touch swipe navigation ──────────────────────────
   // Swipe right → previous day; swipe left → next day (capped at today).
+  var touchId = null;
   var touchStartX = 0;
   var touchStartY = 0;
 
   document.addEventListener(
     'touchstart',
     function (e) {
-      touchStartX = e.changedTouches[0].clientX;
-      touchStartY = e.changedTouches[0].clientY;
+      if (e.touches && e.touches.length > 1) {
+        touchId = null;
+        return;
+      }
+      var touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      touchId = touch.identifier;
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'touchcancel',
+    function () {
+      touchId = null;
     },
     { passive: true }
   );
@@ -140,8 +158,20 @@
   document.addEventListener(
     'touchend',
     function (e) {
-      var dx = e.changedTouches[0].clientX - touchStartX;
-      var dy = e.changedTouches[0].clientY - touchStartY;
+      if (touchId === null) return;
+      var touches = e.changedTouches || [];
+      var touch = null;
+      for (var i = 0; i < touches.length; i++) {
+        if (touches[i].identifier === touchId) {
+          touch = touches[i];
+          break;
+        }
+      }
+      if (!touch) return;
+      touchId = null;
+
+      var dx = touch.clientX - touchStartX;
+      var dy = touch.clientY - touchStartY;
       // Require a mostly-horizontal swipe to avoid triggering on scrolls.
       if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return;
 
