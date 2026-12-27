@@ -215,4 +215,41 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       );
     });
   });
+
+  it('rewrites unquoted root href=/ and src=/ attributes without swallowing the slash as self-closing', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-unquoted-root-slash.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Unquoted root slash',
+          '',
+          '<a href=/>Home</a> and <img src=/>',
+          '',
+          '<a href=/blog/>Blog</a>',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'unquoted-root-slash', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href=https://kevintcoughlin.com/>Home</a>');
+      expect(postHtml).toContain('<img src=https://kevintcoughlin.com/>');
+      expect(postHtml).toContain('<a href=https://kevintcoughlin.com/blog/>Blog</a>');
+    });
+  });
 });
