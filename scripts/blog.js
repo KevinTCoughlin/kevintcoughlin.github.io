@@ -395,8 +395,8 @@ function addHeadingIds(html) {
 // or quoted attribute values. Protocol-relative URLs (`//host/path`) stay as-is.
 function absoluteRootUrls(html) {
   return html.replace(
-    /<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
-    (_, name, attrs, close) => {
+    /<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)>/gi,
+    (_, name, attrs) => {
       const rewritten = attrs.replace(
         /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
         (attr, ws, key, dq, sq, uq) => {
@@ -408,7 +408,7 @@ function absoluteRootUrls(html) {
           return attr;
         }
       );
-      return `<${name}${rewritten}${close}>`;
+      return `<${name}${rewritten}>`;
     }
   );
 }
