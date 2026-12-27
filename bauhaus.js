@@ -173,7 +173,7 @@
       var dx = touch.clientX - touchStartX;
       var dy = touch.clientY - touchStartY;
       // Require a mostly-horizontal swipe to avoid triggering on scrolls.
-      if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return;
+      if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return;
 
       var nextDate;
       if (dx > 0) {

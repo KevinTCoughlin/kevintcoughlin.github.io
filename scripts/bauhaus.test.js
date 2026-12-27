@@ -136,6 +136,20 @@ describe('bauhaus.js touch swipe handling', () => {
     expect(app.bg.src).toBe(initialSrc);
   });
 
+  it('ignores diagonal swipes with equal horizontal and vertical travel', () => {
+    const app = loadBauhaus();
+    const initialSrc = app.bg.src;
+    const start = { identifier: 0, clientX: 100, clientY: 200 };
+
+    app.dispatch('touchstart', { touches: [start], changedTouches: [start] });
+    app.dispatch('touchend', {
+      touches: [],
+      changedTouches: [{ identifier: 0, clientX: 220, clientY: 80 }],
+    });
+
+    expect(app.bg.src).toBe(initialSrc);
+  });
+
   it('still navigates to the previous day and back on single-finger swipes', () => {
     const app = loadBauhaus();
     const initialSrc = app.bg.src;
