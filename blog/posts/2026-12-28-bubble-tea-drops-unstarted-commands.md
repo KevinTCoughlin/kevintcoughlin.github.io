@@ -109,7 +109,7 @@ The mutex orders `begin` against `Shutdown`, so `wg.Add` never runs once `Shutdo
 
 ## The test never starts the command
 
-`TestShutdownDoesNotWaitForCommandsNeverStarted` hands a command to `track` and never runs it, then calls `Shutdown`. On the old count that wait sits until the 15 second budget. The test fails after 5 seconds. With the fix, `Shutdown` returns, and calling the dropped command afterwards does not run it:
+The new test hands a command to `track` and never runs it, then calls `Shutdown`. On the old count that wait sits until the 15 second budget. The test fails after 5 seconds. With the fix, `Shutdown` returns, and calling the dropped command afterwards does not run it:
 
 ```go
 func TestShutdownDoesNotWaitForCommandsNeverStarted(t *testing.T) {
@@ -133,7 +133,7 @@ func TestShutdownDoesNotWaitForCommandsNeverStarted(t *testing.T) {
 }
 ```
 
-The pull request records that this test fails on `main` and passes with the fix. `TestQuitTerminatesCustomCommandProcessGroup` still passes: quitting still kills a running command's process group. Locally on Linux, `go vet`, `go test -race ./...`, and golangci-lint were clean. The Python suite, macOS, and real devkit hardware were not run.
+The pull request records that this test fails on `main` and passes with the fix. The existing test that quitting kills a running command's process group still passes. Locally on Linux, `go vet`, `go test -race ./...`, and golangci-lint were clean. The Python suite, macOS, and real devkit hardware were not run.
 
 ## What I would repeat
 
