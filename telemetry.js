@@ -39,6 +39,23 @@ onINP(sendVital);
 onLCP(sendVital);
 onTTFB(sendVital);
 
+function safeMessage(value) {
+  try {
+    return String(value);
+  } catch (_e) {
+    return '[unprintable]';
+  }
+}
+
+function safeStack(value) {
+  try {
+    const stack = value?.stack;
+    return typeof stack === 'string' ? stack.slice(0, 1024) : undefined;
+  } catch (_e) {
+    return undefined;
+  }
+}
+
 addEventListener('error', function (e) {
   if (!(e instanceof ErrorEvent)) return;
   beacon(
@@ -48,7 +65,7 @@ addEventListener('error', function (e) {
       source: e.filename,
       lineno: e.lineno,
       colno: e.colno,
-      stack: e.error?.stack?.slice(0, 1024),
+      stack: safeStack(e.error),
     })
   );
 });
@@ -56,6 +73,6 @@ addEventListener('error', function (e) {
 addEventListener('unhandledrejection', function (e) {
   beacon(
     API + '/err',
-    JSON.stringify({ message: String(e.reason), stack: e.reason?.stack?.slice(0, 1024) })
+    JSON.stringify({ message: safeMessage(e.reason), stack: safeStack(e.reason) })
   );
 });
