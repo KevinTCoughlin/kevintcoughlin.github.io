@@ -120,4 +120,37 @@ listeners.get('error')(new ErrorEvent({
       colno: 4,
     });
   });
+
+  it('calls fetch fallback once and swallows synchronous fetch errors', () => {
+    const result = runTelemetryScenario(`
+let fetchCalls = 0;
+globalThis.navigator = { sendBeacon: () => false };
+globalThis.fetch = () => {
+  fetchCalls += 1;
+  throw new TypeError('blocked synchronously');
+};
+listeners.get('unhandledrejection')({ reason: new Error('first failure') });
+const callsAfterFalse = fetchCalls;
+
+fetchCalls = 0;
+globalThis.navigator = {
+  sendBeacon: () => {
+    throw new TypeError('sendBeacon unavailable');
+  },
+};
+listeners.get('error')(new ErrorEvent({
+  message: 'second failure',
+  filename: 'app.js',
+  lineno: 1,
+  colno: 1,
+  error: null,
+}));
+const callsAfterThrow = fetchCalls;
+
+beacons.push({ callsAfterFalse, callsAfterThrow });
+`);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual([{ callsAfterFalse: 1, callsAfterThrow: 1 }]);
+  });
 });
