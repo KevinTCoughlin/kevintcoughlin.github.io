@@ -83,7 +83,10 @@
         if (data && data.title) {
           if (date === today) {
             try {
-              localStorage.setItem('bg-artwork', JSON.stringify({ date: today, title: data.title }));
+              localStorage.setItem(
+                'bg-artwork',
+                JSON.stringify({ date: today, title: data.title })
+              );
             } catch (_e) {
               /* localStorage unavailable */
             }
