@@ -62,10 +62,9 @@
     // Update attribution text immediately while fetch completes.
     if (date === today) {
       try {
-        var cachedTitle = localStorage.getItem('bg-title');
-        var cachedDate = localStorage.getItem('bg-date');
-        if (cachedDate === today && cachedTitle) {
-          updateAttribution(cachedTitle);
+        var cached = JSON.parse(localStorage.getItem('bg-artwork'));
+        if (cached && cached.date === today && cached.title) {
+          updateAttribution(cached.title);
           return;
         }
       } catch (_e) {
@@ -84,8 +83,7 @@
         if (data && data.title) {
           if (date === today) {
             try {
-              localStorage.setItem('bg-date', today);
-              localStorage.setItem('bg-title', data.title);
+              localStorage.setItem('bg-artwork', JSON.stringify({ date: today, title: data.title }));
             } catch (_e) {
               /* localStorage unavailable */
             }
