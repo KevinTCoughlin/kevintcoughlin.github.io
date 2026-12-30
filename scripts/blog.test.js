@@ -361,4 +361,91 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       expect(feedXml).toContain('&lt;a href=&quot;#details&quot;&gt;multi-frag&lt;/a&gt;');
     });
   });
+
+  it('leaves raw-text element bodies untouched while still rewriting opening tag URLs', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-raw-text-url-rewrite.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Raw text URL rewrite',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<script type="text/javascript">',
+          'const root = \'<a href="/script-root/">r</a>\';',
+          'const frag = \'<a href="#details">f</a>\';',
+          '</script>',
+          '',
+          '<style type="text/css">',
+          '/* <a href="/style-root/">r</a> <a href="#details">f</a> */',
+          '</style>',
+          '',
+          '<textarea>',
+          '<a href="/textarea-root/">r</a> <a href="#details">f</a>',
+          '</textarea>',
+          '',
+          '<script src="/app.js" type="text/javascript"></script>',
+          '',
+          '<script-widget href="/widget/">Widget</script-widget>',
+          '',
+          '<!-- <script> -->',
+          '',
+          '<a href="/after-commented-script/">After</a>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/raw-text-url-rewrite/';
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'raw-text-url-rewrite', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain(`const root = '<a href="/script-root/">r</a>';`);
+      expect(postHtml).toContain('/* <a href="/style-root/">r</a> <a href="#details">f</a> */');
+      expect(postHtml).toContain('<a href="/textarea-root/">r</a> <a href="#details">f</a>');
+      expect(postHtml).toContain(
+        '<script src="https://kevintcoughlin.com/app.js" type="text/javascript"></script>'
+      );
+      expect(postHtml).toContain(
+        '<script-widget href="https://kevintcoughlin.com/widget/">Widget</script-widget>'
+      );
+      expect(postHtml).toContain(
+        '<a href="https://kevintcoughlin.com/after-commented-script/">After</a>'
+      );
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain(
+        `const root = '&lt;a href=&quot;/script-root/&quot;&gt;r&lt;/a&gt;';`
+      );
+      expect(feedXml).toContain(`const frag = '&lt;a href=&quot;#details&quot;&gt;f&lt;/a&gt;';`);
+      expect(feedXml).toContain(
+        '/* &lt;a href=&quot;/style-root/&quot;&gt;r&lt;/a&gt; &lt;a href=&quot;#details&quot;&gt;f&lt;/a&gt; */'
+      );
+      expect(feedXml).toContain(
+        '&lt;a href=&quot;/textarea-root/&quot;&gt;r&lt;/a&gt; &lt;a href=&quot;#details&quot;&gt;f&lt;/a&gt;'
+      );
+      expect(feedXml).toContain(
+        '&lt;script src=&quot;https://kevintcoughlin.com/app.js&quot; type=&quot;text/javascript&quot;&gt;&lt;/script&gt;'
+      );
+    });
+  });
 });

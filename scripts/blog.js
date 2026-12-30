@@ -390,26 +390,37 @@ function addHeadingIds(html) {
   });
 }
 
+// Skip HTML comments and preserve the bodies of raw-text elements while
+// still letting callers rewrite attributes on start tags (including a
+// raw-text element's own opening tag, such as `<script src="/app.js">`).
+const RAW_TEXT_TAGS = 'script|style|textarea|title|xmp|noembed|noframes|iframe';
+const HTML_TAG_TOKEN_RE = new RegExp(
+  `<!--[\\s\\S]*?-->|<(${RAW_TEXT_TAGS})(?=[\\s>/])((?:"[^"]*"|'[^']*'|[^>"'])*?)>([\\s\\S]*?)(<\\/\\1\\s*>|$)|<([a-z][a-z0-9:-]*)(?=[\\s>/])((?:"[^"]*"|'[^']*'|[^>"'])*?)>`,
+  'gi'
+);
+
 // Rewrite root-relative `href` and `src` attributes on HTML start tags so
 // links and assets work in feed readers without mutating `data-*` attributes
 // or quoted attribute values. Protocol-relative URLs (`//host/path`) stay as-is.
 function absoluteRootUrls(html) {
+  const rewriteAttrs = (attrs) =>
+    attrs.replace(
+      /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+      (attr, ws, key, dq, sq, uq) => {
+        const lower = key.toLowerCase();
+        if (lower !== 'href' && lower !== 'src') return attr;
+        if (dq !== undefined && /^\/(?!\/)/.test(dq)) return `${ws}${key}="${SITE}${dq}"`;
+        if (sq !== undefined && /^\/(?!\/)/.test(sq)) return `${ws}${key}='${SITE}${sq}'`;
+        if (uq !== undefined && /^\/(?!\/)/.test(uq)) return `${ws}${key}=${SITE}${uq}`;
+        return attr;
+      }
+    );
   return html.replace(
-    /<!--[\s\S]*?-->|<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)>/gi,
-    (match, name, attrs) => {
+    HTML_TAG_TOKEN_RE,
+    (match, rawName, rawAttrs, rawBody, rawClose, name, attrs) => {
+      if (rawName) return `<${rawName}${rewriteAttrs(rawAttrs)}>${rawBody}${rawClose}`;
       if (!name) return match;
-      const rewritten = attrs.replace(
-        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
-        (attr, ws, key, dq, sq, uq) => {
-          const lower = key.toLowerCase();
-          if (lower !== 'href' && lower !== 'src') return attr;
-          if (dq !== undefined && /^\/(?!\/)/.test(dq)) return `${ws}${key}="${SITE}${dq}"`;
-          if (sq !== undefined && /^\/(?!\/)/.test(sq)) return `${ws}${key}='${SITE}${sq}'`;
-          if (uq !== undefined && /^\/(?!\/)/.test(uq)) return `${ws}${key}=${SITE}${uq}`;
-          return attr;
-        }
-      );
-      return `<${name}${rewritten}>`;
+      return `<${name}${rewriteAttrs(attrs)}>`;
     }
   );
 }
@@ -417,27 +428,24 @@ function absoluteRootUrls(html) {
 // Feed readers resolve fragment-only links against the feed URL, so point
 // them at the post's permalink. Scope to actual anchor/area start-tag `href`
 // attributes so literal `href="#..."` strings inside highlighted code blocks,
-// HTML comments, or other attribute values are left untouched.
+// HTML comments, raw-text elements, or other attribute values are left untouched.
 function absoluteFragments(html, url) {
-  return html.replace(
-    /<!--[\s\S]*?-->|<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
-    (match, name, attrs, close) => {
-      if (!name) return match;
-      const tag = name.toLowerCase();
-      if (tag !== 'a' && tag !== 'area') return match;
-      const rewritten = attrs.replace(
-        /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
-        (attr, ws, key, dq, sq, uq) => {
-          if (key.toLowerCase() !== 'href') return attr;
-          if (dq !== undefined && dq.startsWith('#')) return `${ws}${key}="${url}${dq}"`;
-          if (sq !== undefined && sq.startsWith('#')) return `${ws}${key}='${url}${sq}'`;
-          if (uq !== undefined && uq.startsWith('#')) return `${ws}${key}=${url}${uq}`;
-          return attr;
-        }
-      );
-      return `<${name}${rewritten}${close}>`;
-    }
-  );
+  return html.replace(HTML_TAG_TOKEN_RE, (match, rawName, _ra, _rb, _rc, name, attrs) => {
+    if (!name) return match;
+    const tag = name.toLowerCase();
+    if (tag !== 'a' && tag !== 'area') return match;
+    const rewritten = attrs.replace(
+      /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+      (attr, ws, key, dq, sq, uq) => {
+        if (key.toLowerCase() !== 'href') return attr;
+        if (dq !== undefined && dq.startsWith('#')) return `${ws}${key}="${url}${dq}"`;
+        if (sq !== undefined && sq.startsWith('#')) return `${ws}${key}='${url}${sq}'`;
+        if (uq !== undefined && uq.startsWith('#')) return `${ws}${key}=${url}${uq}`;
+        return attr;
+      }
+    );
+    return `<${name}${rewritten}>`;
+  });
 }
 
 const isoDate = (d) => d.toISOString().replace(/\.000Z$/, 'Z');
