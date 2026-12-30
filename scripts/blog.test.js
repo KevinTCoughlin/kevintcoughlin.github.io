@@ -252,4 +252,66 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       expect(postHtml).toContain('<a href=https://kevintcoughlin.com/blog/>Blog</a>');
     });
   });
+
+  it('leaves root-relative and fragment links inside HTML comments untouched', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-html-comments-url-rewrite.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# HTML comments URL rewrite',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<!-- <a href="/commented-root/">root</a> <img src="/commented.png" /> <a href="#details">frag</a> -->',
+          '',
+          '<!--',
+          '<a href="/multiline-root/">multi</a>',
+          '<a href="#details">multi-frag</a>',
+          '-->',
+          '',
+          '<a title="<!--" href="/after-open-comment/">Real link</a>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/html-comments-url-rewrite/';
+      const postHtml = readFileSync(
+        join(dir, '_out', 'blog', 'html-comments-url-rewrite', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="#details">details</a>');
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain(
+        '<!-- <a href="/commented-root/">root</a> <img src="/commented.png" /> <a href="#details">frag</a> -->'
+      );
+      expect(postHtml).toContain('<a href="/multiline-root/">multi</a>');
+      expect(postHtml).toContain(
+        '<a title="<!--" href="https://kevintcoughlin.com/after-open-comment/">Real link</a>'
+      );
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain(
+        '&lt;!-- &lt;a href=&quot;/commented-root/&quot;&gt;root&lt;/a&gt; &lt;img src=&quot;/commented.png&quot; /&gt; &lt;a href=&quot;#details&quot;&gt;frag&lt;/a&gt; --&gt;'
+      );
+      expect(feedXml).toContain('&lt;a href=&quot;#details&quot;&gt;multi-frag&lt;/a&gt;');
+    });
+  });
 });
