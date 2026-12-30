@@ -32,7 +32,7 @@
     "eslint": "^10.17.0",
     "http-server": "^14.1.1",
     "oxfmt": "0.84.0",
-    "shiki": "^4.6.1"
+    "shiki": "^4.8.2"
   },
   "packageManager": "bun@1.5.0"
 }
