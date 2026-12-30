@@ -164,6 +164,53 @@ describe('scripts/blog.js Atom feed fragment rewriting', () => {
       expect(feedXml).not.toContain(`&amp;#x3C;a href=&quot;${postUrl}#details&quot;&gt;`);
     });
   });
+
+  it('ignores non-anchor tags and comment tokens inside their attributes', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-22-fragment-tag-boundaries.md'),
+        [
+          '---',
+          'published: 2026-12-22T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Fragment tag boundaries',
+          '',
+          '<span title="<!--">Note</span>',
+          '',
+          'Jump to [details](#details).',
+          '',
+          '<span title=\'<a href="#details">Literal</a>\'>Attr</span>',
+          '',
+          '<a-note href="#details">Custom</a-note>',
+          '',
+          '<!-- real comment -->',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/fragment-tag-boundaries/';
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain(
+        `&lt;span title='&lt;a href=&quot;#details&quot;&gt;Literal&lt;/a&gt;'&gt;Attr&lt;/span&gt;`
+      );
+      expect(feedXml).toContain('&lt;a-note href=&quot;#details&quot;&gt;Custom&lt;/a-note&gt;');
+    });
+  });
 });
 
 describe('scripts/blog.js root-relative URL rewriting', () => {
