@@ -420,9 +420,11 @@ function absoluteRootUrls(html) {
 // HTML comments, or other attribute values are left untouched.
 function absoluteFragments(html, url) {
   return html.replace(
-    /<!--[\s\S]*?-->|<(a|area)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    /<!--[\s\S]*?-->|<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
     (match, name, attrs, close) => {
       if (!name) return match;
+      const tag = name.toLowerCase();
+      if (tag !== 'a' && tag !== 'area') return match;
       const rewritten = attrs.replace(
         /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
         (attr, ws, key, dq, sq, uq) => {
