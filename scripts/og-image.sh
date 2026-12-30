@@ -4,8 +4,10 @@
 # Usage: bash scripts/og-image.sh
 
 set -euo pipefail
+# Ignore an inherited CDPATH when resolving the repository root.
+unset CDPATH
 
-cd "$(dirname "$0")/.."
+cd -- "$(dirname "$0")/.."
 browser=$(command -v chromium-browser || command -v chromium || command -v google-chrome || true)
 [[ -n $browser ]] || { echo "no Chromium-family browser on PATH" >&2; exit 1; }
 command -v oxipng >/dev/null || { echo "oxipng not on PATH" >&2; exit 1; }
