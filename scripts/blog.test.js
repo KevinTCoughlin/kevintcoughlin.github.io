@@ -448,4 +448,69 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       );
     });
   });
+
+  it('handles abruptly closed comments, raw-text end tags with trailing tokens, and slash/quote-adjacent attributes', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-html-token-boundaries.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# HTML token boundaries',
+          '',
+          '<!--> <a href="/after-abrupt/">Abrupt</a> <!-- end -->',
+          '',
+          '<!---> <a href="/after-abrupt-dash/">Abrupt dash</a> <!-- end2 -->',
+          '',
+          '<script>const x = 1;</script foo>',
+          '',
+          '<a href="/after-script/">After script</a>',
+          '',
+          '<a/href="/slash-root/">Slash</a>',
+          '',
+          '<a class="x"href="/adjacent-root/">Adjacent</a>',
+          '',
+          '<a/href="#details">Slash frag</a>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/html-token-boundaries/';
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'html-token-boundaries', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/after-abrupt/">Abrupt</a>');
+      expect(postHtml).toContain(
+        '<a href="https://kevintcoughlin.com/after-abrupt-dash/">Abrupt dash</a>'
+      );
+      expect(postHtml).toContain(
+        '<a href="https://kevintcoughlin.com/after-script/">After script</a>'
+      );
+      expect(postHtml).toContain('<a/href="https://kevintcoughlin.com/slash-root/">Slash</a>');
+      expect(postHtml).toContain(
+        '<a class="x"href="https://kevintcoughlin.com/adjacent-root/">Adjacent</a>'
+      );
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(
+        `&lt;a/href=&quot;${postUrl}#details&quot;&gt;Slash frag&lt;/a&gt;`
+      );
+    });
+  });
 });
