@@ -513,4 +513,53 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       );
     });
   });
+
+  it('handles HTML5 comment end bang closing sequences (--!>) when rewriting URLs', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-comment-end-bang.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Comment end bang',
+          '',
+          '<!-- foo --!> <a href="/after-bang/">Bang</a> <!-- end -->',
+          '',
+          '<!----!> <a href="/after-empty-bang/">Empty</a> <!-- end2 -->',
+          '',
+          '<!-- foo --!> <a href="#details">Bang frag</a> <!-- end3 -->',
+          '',
+          '<!---!> <a href="/still-commented/">Not closed</a> -->',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/comment-end-bang/';
+      const postHtml = readFileSync(join(outDir, 'blog', 'comment-end-bang', 'index.html'), 'utf8');
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/after-bang/">Bang</a>');
+      expect(postHtml).toContain(
+        '<a href="https://kevintcoughlin.com/after-empty-bang/">Empty</a>'
+      );
+      expect(postHtml).toContain('<a href="/still-commented/">Not closed</a>');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;Bang frag&lt;/a&gt;`);
+      expect(feedXml).toContain('&lt;a href=&quot;/still-commented/&quot;&gt;Not closed&lt;/a&gt;');
+    });
+  });
 });
