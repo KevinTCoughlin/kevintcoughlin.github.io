@@ -395,8 +395,9 @@ function addHeadingIds(html) {
 // or quoted attribute values. Protocol-relative URLs (`//host/path`) stay as-is.
 function absoluteRootUrls(html) {
   return html.replace(
-    /<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)>/gi,
-    (_, name, attrs) => {
+    /<!--[\s\S]*?-->|<([a-z][a-z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)>/gi,
+    (match, name, attrs) => {
+      if (!name) return match;
       const rewritten = attrs.replace(
         /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
         (attr, ws, key, dq, sq, uq) => {
@@ -415,12 +416,13 @@ function absoluteRootUrls(html) {
 
 // Feed readers resolve fragment-only links against the feed URL, so point
 // them at the post's permalink. Scope to actual anchor/area start-tag `href`
-// attributes so literal `href="#..."` strings inside highlighted code blocks
-// or other attribute values are left untouched.
+// attributes so literal `href="#..."` strings inside highlighted code blocks,
+// HTML comments, or other attribute values are left untouched.
 function absoluteFragments(html, url) {
   return html.replace(
-    /<(a|area)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
-    (_, name, attrs, close) => {
+    /<!--[\s\S]*?-->|<(a|area)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\s*\/?)>/gi,
+    (match, name, attrs, close) => {
+      if (!name) return match;
       const rewritten = attrs.replace(
         /(\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
         (attr, ws, key, dq, sq, uq) => {
