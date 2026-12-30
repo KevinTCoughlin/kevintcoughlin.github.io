@@ -562,4 +562,47 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       expect(feedXml).toContain('&lt;a href=&quot;/still-commented/&quot;&gt;Not closed&lt;/a&gt;');
     });
   });
+
+  it('leaves root-relative and fragment links inside unclosed HTML comments untouched', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-unclosed-comment.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Unclosed comment',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '## Details',
+          '',
+          '<!---!> <a href="/unclosed-root/">Root</a> <a href="#details">Frag</a>',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/unclosed-comment/';
+      const postHtml = readFileSync(join(outDir, 'blog', 'unclosed-comment', 'index.html'), 'utf8');
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain('<a href="/unclosed-root/">Root</a>');
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/unclosed-root/');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain('&lt;a href=&quot;/unclosed-root/&quot;&gt;Root&lt;/a&gt;');
+      expect(feedXml).toContain('&lt;a href=&quot;#details&quot;&gt;Frag&lt;/a&gt;');
+      expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;Frag`);
+    });
+  });
 });
