@@ -6,8 +6,10 @@
 # Blog pages, tag pages, blog/feed.atom, and the generated regions of index.html
 # and sitemap.xml are rendered from blog/posts/*.md. Those outputs are not in git.
 set -euo pipefail
+# Ignore an inherited CDPATH when resolving the repository root.
+unset CDPATH
 
-cd "$(dirname "$0")/.."
+cd -- "$(dirname "$0")/.."
 
 OUT="${1:-_site}"
 # Recreate the output dir so removed files don't linger from a previous run.
