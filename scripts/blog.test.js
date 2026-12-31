@@ -605,4 +605,69 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;Frag`);
     });
   });
+
+  it('leaves links inside bogus comments, processing instructions, CDATA, and end tags untouched', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-non-tag-tokens.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Non-tag tokens',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<!note <a href="/bogus-root/">b</a>>',
+          '',
+          '<!note <a href="#details">bf</a>>',
+          '',
+          '<?pi <a href="/pi-root/">p</a>?>',
+          '',
+          '<?pi <a href="#details">pf</a>?>',
+          '',
+          '<![CDATA[<a href="/cdata-root/">c</a> <a href="#details">cf</a>]]>',
+          '',
+          '</div <a href="/end-root/">e</a>>',
+          '',
+          '</div <a href="#details">ef</a>>',
+          '',
+          '<a title="<!" href="/after-open/">After</a>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/non-tag-tokens/';
+      const postHtml = readFileSync(join(outDir, 'blog', 'non-tag-tokens', 'index.html'), 'utf8');
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain(
+        '<a title="<!" href="https://kevintcoughlin.com/after-open/">After</a>'
+      );
+      for (const token of ['bogus-root', 'pi-root', 'cdata-root', 'end-root']) {
+        expect(postHtml).toContain(`<a href="/${token}/">`);
+        expect(postHtml).not.toContain(`https://kevintcoughlin.com/${token}/`);
+      }
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      for (const label of ['bf', 'pf', 'cf', 'ef']) {
+        expect(feedXml).toContain(`&lt;a href=&quot;#details&quot;&gt;${label}&lt;/a&gt;`);
+        expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;${label}`);
+      }
+    });
+  });
 });
