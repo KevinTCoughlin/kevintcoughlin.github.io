@@ -670,4 +670,58 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       }
     });
   });
+
+  it('leaves links after <plaintext> untouched through EOF, even after </plaintext>', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-30-plaintext.md'),
+        [
+          '---',
+          'published: 2026-12-30T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Plaintext element',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<a title="<plaintext>" href="/before-plaintext/">Before</a>',
+          '',
+          '<plaintext><a href="/plain-root/">Root</a> <a href="#details">Frag</a>',
+          '</plaintext><a href="/after-close/">After</a> <a href="#details">AfterFrag</a>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/plaintext/';
+      const postHtml = readFileSync(join(outDir, 'blog', 'plaintext', 'index.html'), 'utf8');
+      expect(postHtml).toContain('<a href="https://kevintcoughlin.com/blog/">blog</a>');
+      expect(postHtml).toContain(
+        '<a title="<plaintext>" href="https://kevintcoughlin.com/before-plaintext/">Before</a>'
+      );
+      expect(postHtml).toContain('<a href="/plain-root/">Root</a>');
+      expect(postHtml).toContain('<a href="/after-close/">After</a>');
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/plain-root/');
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/after-close/');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(`&lt;a href=&quot;${postUrl}#details&quot;&gt;details&lt;/a&gt;`);
+      expect(feedXml).toContain('&lt;a href=&quot;#details&quot;&gt;Frag&lt;/a&gt;');
+      expect(feedXml).toContain('&lt;a href=&quot;#details&quot;&gt;AfterFrag&lt;/a&gt;');
+      expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;Frag`);
+      expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;AfterFrag`);
+    });
+  });
 });
