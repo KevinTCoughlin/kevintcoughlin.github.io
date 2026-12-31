@@ -392,8 +392,9 @@ function addHeadingIds(html) {
 
 // Skip HTML comments (including abruptly closed `<!-->` / `<!--->`,
 // bang-closed `--!>`, and unclosed comments running to EOF), CDATA sections,
-// bogus comments / declarations (`<!...>`, `<?...>`), end tags, and
-// `<plaintext>` (which consumes through EOF with no closing tag), and
+// bogus comments / declarations (`<!...>`, `<?...>`), end tags and `</...`
+// bogus comments (stopping at the first `>`, so `</>` does not consume past it),
+// and `<plaintext>` (which consumes through EOF with no closing tag), and
 // preserve the bodies of raw-text elements while still letting callers rewrite
 // attributes on start tags (including a raw-text element's own opening tag,
 // such as `<script src="/app.js">`).
@@ -402,7 +403,7 @@ const RAW_TEXT_TAGS = 'script|style|textarea|title|xmp|noembed|noframes|iframe';
 // whitespace); inside an unquoted value (such as `data-x=it's`) they are literal.
 const TAG_ATTRS_RE = `(?:=\\s*(?:"[^"]*"|'[^']*')|[^>=]|=(?!\\s*["']))*?`;
 const HTML_TAG_TOKEN_RE = new RegExp(
-  `<!--(?:>|->|[\\s\\S]*?(?:--!?>|$))|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>|$)|<![^>]*>?|<\\?[^>]*>?|<\\/[a-z][a-z0-9:-]*(?=[\\s/>])[^>]*>?|<plaintext(?=[\\s>/])${TAG_ATTRS_RE}>[\\s\\S]*|<(${RAW_TEXT_TAGS})(?=[\\s>/])(${TAG_ATTRS_RE})>([\\s\\S]*?)(<\\/\\1(?=[\\s/>])[^>]*>|$)|<([a-z][a-z0-9:-]*)(?=[\\s>/])(${TAG_ATTRS_RE})>`,
+  `<!--(?:>|->|[\\s\\S]*?(?:--!?>|$))|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>|$)|<![^>]*>?|<\\?[^>]*>?|<\\/[^>]*>?|<plaintext(?=[\\s>/])${TAG_ATTRS_RE}>[\\s\\S]*|<(${RAW_TEXT_TAGS})(?=[\\s>/])(${TAG_ATTRS_RE})>([\\s\\S]*?)(<\\/\\1(?=[\\s/>])[^>]*>|$)|<([a-z][a-z0-9:-]*)(?=[\\s>/])(${TAG_ATTRS_RE})>`,
   'gi'
 );
 const HTML_ATTR_RE = /([\s/]+|(?<=["']))([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;

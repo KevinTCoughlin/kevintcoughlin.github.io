@@ -793,4 +793,61 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       );
     });
   });
+
+  it('skips malformed end tags and bogus comments starting with </ while rewriting links after </>', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-31-bogus-end-tags.md'),
+        [
+          '---',
+          'published: 2026-12-31T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Bogus end tags',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<div>',
+          '</div<a href="/bogus-div/">bd</a>>',
+          '</div<a href="#details">bdf</a>>',
+          '</1<a href="/bogus-num/">bn</a>>',
+          '</1<a href="#details">bnf</a>>',
+          '</><a href="/after-empty/">ae</a>',
+          '</div foo=">"><a href="/after-end-gt/">ag</a>',
+          '</div>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/bogus-end-tags/';
+      const postHtml = readFileSync(join(outDir, 'blog', 'bogus-end-tags', 'index.html'), 'utf8');
+      expect(postHtml).toContain('</div<a href="/bogus-div/">bd</a>>');
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/bogus-div/');
+      expect(postHtml).toContain('</1<a href="/bogus-num/">bn</a>>');
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/bogus-num/');
+      expect(postHtml).toContain('</><a href="https://kevintcoughlin.com/after-empty/">ae</a>');
+      expect(postHtml).toContain(
+        '</div foo=">"><a href="https://kevintcoughlin.com/after-end-gt/">ag</a>'
+      );
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain('&lt;/div&lt;a href=&quot;#details&quot;&gt;bdf&lt;/a&gt;&gt;');
+      expect(feedXml).toContain('&lt;/1&lt;a href=&quot;#details&quot;&gt;bnf&lt;/a&gt;&gt;');
+      expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;bdf`);
+      expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;bnf`);
+    });
+  });
 });
