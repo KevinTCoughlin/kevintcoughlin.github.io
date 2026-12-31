@@ -724,4 +724,73 @@ describe('scripts/blog.js root-relative URL rewriting', () => {
       expect(feedXml).not.toContain(`${postUrl}#details&quot;&gt;AfterFrag`);
     });
   });
+
+  it('treats quotes inside unquoted attribute values as literal characters', () => {
+    withTempWorkspace((dir) => {
+      writeFileSync(
+        join(dir, 'blog', 'posts', '2026-12-31-unquoted-attr-quotes.md'),
+        [
+          '---',
+          'published: 2026-12-31T00:00:00Z',
+          'tags:',
+          '  - html',
+          '---',
+          '',
+          '# Unquoted attribute quotes',
+          '',
+          'Jump to [details](#details) or visit [blog](/blog/).',
+          '',
+          '<div>',
+          '<a title=it\'s href="/blog/">Apos</a>',
+          '<a title=it\'s href="#details">AposFrag</a>',
+          '<a title=a"b href="/tags/">Quote</a>',
+          '<img alt=it\'src="/keep-alt/" />',
+          '</div>',
+          '',
+          "<script data-x=it's>const a = '<a href=\"/script-keep/\">s</a>';</script>",
+          '',
+          '<style data-x=it\'s>/* <a href="/style-keep/">st</a> */</style>',
+          '',
+          '<textarea data-x=it\'s><a href="/textarea-keep/">ta</a></textarea>',
+          '',
+          '<div>',
+          '<plaintext data-x=it\'s><a href="/plain-keep/">p</a>',
+          '</div>',
+          '',
+          '## Details',
+          '',
+          'Done.',
+          '',
+        ].join('\n')
+      );
+
+      const outDir = join(dir, '_out');
+      const result = spawnSync(execPath, ['scripts/blog.js', '--out', outDir], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+
+      const postUrl = 'https://kevintcoughlin.com/blog/unquoted-attr-quotes/';
+      const postHtml = readFileSync(
+        join(outDir, 'blog', 'unquoted-attr-quotes', 'index.html'),
+        'utf8'
+      );
+      expect(postHtml).toContain(`<a title=it's href="https://kevintcoughlin.com/blog/">Apos</a>`);
+      expect(postHtml).toContain(`<a title=a"b href="https://kevintcoughlin.com/tags/">Quote</a>`);
+      expect(postHtml).toContain(`<img alt=it'src="/keep-alt/" />`);
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/keep-alt/');
+      expect(postHtml).toContain(`const a = '<a href="/script-keep/">s</a>';`);
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/script-keep/');
+      expect(postHtml).toContain(`/* <a href="/style-keep/">st</a> */`);
+      expect(postHtml).toContain(`<a href="/textarea-keep/">ta</a>`);
+      expect(postHtml).toContain(`<plaintext data-x=it's><a href="/plain-keep/">p</a>`);
+      expect(postHtml).not.toContain('https://kevintcoughlin.com/plain-keep/');
+
+      const feedXml = readFileSync(join(outDir, 'blog', 'feed.atom'), 'utf8');
+      expect(feedXml).toContain(
+        `&lt;a title=it's href=&quot;${postUrl}#details&quot;&gt;AposFrag&lt;/a&gt;`
+      );
+    });
+  });
 });

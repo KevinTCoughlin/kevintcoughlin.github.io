@@ -398,12 +398,14 @@ function addHeadingIds(html) {
 // attributes on start tags (including a raw-text element's own opening tag,
 // such as `<script src="/app.js">`).
 const RAW_TEXT_TAGS = 'script|style|textarea|title|xmp|noembed|noframes|iframe';
+// Quotes only open a quoted attribute value right after `=` (with optional
+// whitespace); inside an unquoted value (such as `data-x=it's`) they are literal.
+const TAG_ATTRS_RE = `(?:=\\s*(?:"[^"]*"|'[^']*')|[^>=]|=(?!\\s*["']))*?`;
 const HTML_TAG_TOKEN_RE = new RegExp(
-  `<!--(?:>|->|[\\s\\S]*?(?:--!?>|$))|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>|$)|<![^>]*>?|<\\?[^>]*>?|<\\/[a-z][a-z0-9:-]*(?=[\\s/>])[^>]*>?|<plaintext(?=[\\s>/])(?:"[^"]*"|'[^']*'|[^>"'])*?>[\\s\\S]*|<(${RAW_TEXT_TAGS})(?=[\\s>/])((?:"[^"]*"|'[^']*'|[^>"'])*?)>([\\s\\S]*?)(<\\/\\1(?=[\\s/>])[^>]*>|$)|<([a-z][a-z0-9:-]*)(?=[\\s>/])((?:"[^"]*"|'[^']*'|[^>"'])*?)>`,
+  `<!--(?:>|->|[\\s\\S]*?(?:--!?>|$))|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>|$)|<![^>]*>?|<\\?[^>]*>?|<\\/[a-z][a-z0-9:-]*(?=[\\s/>])[^>]*>?|<plaintext(?=[\\s>/])${TAG_ATTRS_RE}>[\\s\\S]*|<(${RAW_TEXT_TAGS})(?=[\\s>/])(${TAG_ATTRS_RE})>([\\s\\S]*?)(<\\/\\1(?=[\\s/>])[^>]*>|$)|<([a-z][a-z0-9:-]*)(?=[\\s>/])(${TAG_ATTRS_RE})>`,
   'gi'
 );
-const HTML_ATTR_RE =
-  /([\s/]+|(?<=["']))([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+const HTML_ATTR_RE = /([\s/]+|(?<=["']))([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
 
 // Rewrite root-relative `href` and `src` attributes on HTML start tags so
 // links and assets work in feed readers without mutating `data-*` attributes
